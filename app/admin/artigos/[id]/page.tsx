@@ -1,10 +1,13 @@
 ﻿
+
 "use client";
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import ImageLibraryPicker from "../ImageLibraryPicker";
+import ArticleAudioUploader from "../ArticleAudioUploader";
 
 type Category = {
   id: string;
@@ -18,8 +21,11 @@ type Article = {
   excerpt: string | null;
   content: string;
   image_url: string | null;
+  audio_url: string | null;
   category_id: string | null;
   status: string;
+  is_featured: boolean;
+  hero_order: number | null;
 };
 
 const statusLabels: Record<string, string> = {
@@ -51,8 +57,11 @@ export default function EditarArtigoPage() {
   const [resumo, setResumo] = useState("");
   const [conteudo, setConteudo] = useState("");
   const [imagem, setImagem] = useState("");
+  const [audio, setAudio] = useState("");
   const [categoriaId, setCategoriaId] = useState("");
   const [estado, setEstado] = useState("draft");
+  const [destacar, setDestacar] = useState(false);
+  const [heroOrder, setHeroOrder] = useState("");
   const [erro, setErro] = useState("");
   const [mensagem, setMensagem] = useState("");
   const [verificando, setVerificando] = useState(true);
@@ -93,10 +102,11 @@ export default function EditarArtigoPage() {
         supabase
           .from("articles")
           .select(
-            "id, title, slug, excerpt, content, image_url, category_id, status"
+            "id, title, slug, excerpt, content, image_url, audio_url, category_id, status, is_featured, hero_order"
           )
           .eq("id", id)
           .maybeSingle(),
+
         supabase
           .from("categories")
           .select("id, name")
@@ -127,8 +137,13 @@ export default function EditarArtigoPage() {
       setResumo(artigo.excerpt ?? "");
       setConteudo(artigo.content ?? "");
       setImagem(artigo.image_url ?? "");
+      setAudio(artigo.audio_url ?? "");
       setCategoriaId(artigo.category_id ?? "");
       setEstado(artigo.status);
+      setDestacar(artigo.is_featured ?? false);
+      setHeroOrder(
+        artigo.hero_order != null ? String(artigo.hero_order) : ""
+      );
       setCategorias(categoriasResult.data ?? []);
       setVerificando(false);
     }
@@ -158,11 +173,20 @@ export default function EditarArtigoPage() {
     }
 
     if (
-      !["draft", "submitted", "changes_requested", "published", "archived"].includes(
-        estado
-      )
+      ![
+        "draft",
+        "submitted",
+        "changes_requested",
+        "published",
+        "archived",
+      ].includes(estado)
     ) {
       setErro("Seleccione um estado editorial válido.");
+      return;
+    }
+
+    if (destacar && !["1", "2", "3"].includes(heroOrder)) {
+      setErro("Seleccione a posição do artigo entre os três destaques.");
       return;
     }
 
@@ -213,13 +237,61 @@ export default function EditarArtigoPage() {
 
       const { data: artigoActual, error: artigoError } = await supabase
         .from("articles")
-        .select("status, published_at")
+        .select("status, published_at, is_featured")
         .eq("id", id)
         .maybeSingle();
 
       if (artigoError || !artigoActual) {
         setErro("Não foi possível confirmar o estado actual do artigo.");
         return;
+      }
+
+      if (destacar && !artigoActual.is_featured) {
+        const {
+          count,
+          error: destaquesError,
+        } = await supabase
+          .from("articles")
+          .select("id", { count: "exact", head: true })
+          .eq("is_featured", true);
+
+        if (destaquesError) {
+          setErro(
+            `Não foi possível verificar os destaques: ${destaquesError.message}`
+          );
+          return;
+        }
+
+        if ((count ?? 0) >= 3) {
+          setErro(
+            "Já existem três artigos destacados. Retire primeiro o destaque de outro artigo."
+          );
+          return;
+        }
+      }
+
+      if (destacar) {
+        const { data: posicaoOcupada, error: posicaoError } = await supabase
+          .from("articles")
+          .select("id, title")
+          .eq("is_featured", true)
+          .eq("hero_order", Number(heroOrder))
+          .neq("id", id)
+          .maybeSingle();
+
+        if (posicaoError) {
+          setErro(
+            `Não foi possível verificar a posição escolhida: ${posicaoError.message}`
+          );
+          return;
+        }
+
+        if (posicaoOcupada) {
+          setErro(
+            `A posição ${heroOrder} já está ocupada pelo artigo "${posicaoOcupada.title}". Escolha outra posição.`
+          );
+          return;
+        }
       }
 
       const agora = new Date().toISOString();
@@ -237,13 +309,16 @@ export default function EditarArtigoPage() {
           excerpt: resumo.trim() || null,
           content: conteudo.trim(),
           image_url: imagem.trim() || null,
+          audio_url: audio.trim() || null,
           category_id: categoriaId || null,
           status: estado,
+          is_featured: destacar,
+          hero_order: destacar ? Number(heroOrder) : null,
           published_at: publishedAt,
           updated_at: agora,
         })
         .eq("id", id)
-        .select("id, status")
+        .select("id, status, is_featured, hero_order")
         .maybeSingle();
 
       if (updateError) {
@@ -261,10 +336,17 @@ export default function EditarArtigoPage() {
       }
 
       setEstado(actualizado.status);
+      setDestacar(actualizado.is_featured ?? false);
+      setHeroOrder(
+        actualizado.hero_order != null
+          ? String(actualizado.hero_order)
+          : ""
+      );
+
       setMensagem(
-        estado === "published"
-          ? "Artigo publicado. Se tiver imagem e as políticas públicas permitirem a leitura, ficará disponível no site."
-          : "Alterações guardadas com sucesso."
+        destacar
+          ? `Alterações guardadas. O artigo ocupa a posição ${heroOrder} dos destaques.`
+          : "Alterações guardadas. O artigo já não está marcado como destaque."
       );
 
       router.refresh();
@@ -304,7 +386,10 @@ export default function EditarArtigoPage() {
         )}
 
         {erro && !titulo && (
-          <p role="alert" className="mt-6 rounded-lg bg-red-50 p-4 text-red-800">
+          <p
+            role="alert"
+            className="mt-6 rounded-lg bg-red-50 p-4 text-red-800"
+          >
             {erro}
           </p>
         )}
@@ -369,18 +454,32 @@ export default function EditarArtigoPage() {
               />
             </div>
 
-            <div>
-              <label htmlFor="imagem" className="mb-2 block font-medium">
-                Endereço da imagem
-              </label>
-              <input
-                id="imagem"
+            <div className="space-y-3">
+              <label className="block font-medium">Imagem do artigo</label>
+
+              <ImageLibraryPicker
                 value={imagem}
-                onChange={(event) => setImagem(event.target.value)}
-                placeholder="/noticias/nome-da-imagem.jpg"
-                className="w-full rounded-lg border border-slate-300 px-3 py-3"
+                onChange={setImagem}
               />
+
+              <div>
+                <label
+                  htmlFor="imagem"
+                  className="mb-2 block text-sm font-medium"
+                >
+                  Ou introduza manualmente o endereço da imagem
+                </label>
+                <input
+                  id="imagem"
+                  value={imagem}
+                  onChange={(event) => setImagem(event.target.value)}
+                  placeholder="Endereço da imagem"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-3"
+                />
+              </div>
             </div>
+
+            <ArticleAudioUploader value={audio} onChange={setAudio} />
 
             <div>
               <label htmlFor="categoria" className="mb-2 block font-medium">
@@ -399,6 +498,58 @@ export default function EditarArtigoPage() {
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div className="rounded-lg border border-slate-300 bg-slate-50 p-4">
+              <div className="flex items-center gap-3">
+                <input
+                  id="destacar"
+                  type="checkbox"
+                  checked={destacar}
+                  onChange={(event) => {
+                    setDestacar(event.target.checked);
+                    if (!event.target.checked) {
+                      setHeroOrder("");
+                    }
+                  }}
+                  className="h-5 w-5 accent-blue-900"
+                />
+                <label
+                  htmlFor="destacar"
+                  className="font-semibold text-slate-800"
+                >
+                  Destacar este artigo na página inicial
+                </label>
+              </div>
+
+              {destacar && (
+                <div className="mt-4">
+                  <label
+                    htmlFor="heroOrder"
+                    className="mb-2 block font-medium text-slate-800"
+                  >
+                    Posição entre os três destaques *
+                  </label>
+                  <select
+                    id="heroOrder"
+                    required
+                    value={heroOrder}
+                    onChange={(event) => setHeroOrder(event.target.value)}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-3"
+                  >
+                    <option value="">Seleccione a posição</option>
+                    <option value="1">1.º destaque</option>
+                    <option value="2">2.º destaque</option>
+                    <option value="3">3.º destaque</option>
+                  </select>
+                </div>
+              )}
+
+              <p className="mt-2 text-sm text-slate-600">
+                Pode seleccionar até três artigos. A posição escolhida define
+                a ordem em que aparecem na página inicial. Ao retirar o
+                destaque e guardar, o artigo deixa de ocupar essa posição.
+              </p>
             </div>
 
             <div>

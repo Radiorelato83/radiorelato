@@ -51,15 +51,11 @@ function isTrumunuOnlineOnAir(): boolean {
     normalizeName(program.name).includes("trumunu online"),
   );
 
-  if (!trumunu) {
+  if (!trumunu || currentDay === undefined) {
     return false;
   }
 
   return trumunu.schedule.some((slot) => {
-    if (slot.day !== currentDay) {
-      return false;
-    }
-
     const [startHour, startMinute] = slot.start
       .split(":")
       .map(Number);
@@ -71,12 +67,24 @@ function isTrumunuOnlineOnAir(): boolean {
     const start = startHour * 60 + startMinute;
     const end = endHour * 60 + endMinute;
 
-    // Também suporta transmissões que ultrapassem a meia-noite.
-    if (end < start) {
-      return currentMinutes >= start || currentMinutes < end;
+    if (end > start) {
+      return (
+        slot.day === currentDay &&
+        currentMinutes >= start &&
+        currentMinutes < end
+      );
     }
 
-    return currentMinutes >= start && currentMinutes < end;
+    if (end < start) {
+      const nextDay = (slot.day + 1) % 7;
+
+      return (
+        (slot.day === currentDay && currentMinutes >= start) ||
+        (nextDay === currentDay && currentMinutes < end)
+      );
+    }
+
+    return false;
   });
 }
 
@@ -100,3 +108,4 @@ export default function TrumunuLiveTickerGate() {
 
   return <TrumunuLiveTicker active={active} />;
 }
+

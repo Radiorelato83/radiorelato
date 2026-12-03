@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -81,68 +82,107 @@ function formatDate(value: string): string {
   }).format(date);
 }
 
-function selectMatches(matches: Match[]): Match[] {
-  const now = Date.now();
-  const yesterday = now - 24 * 60 * 60 * 1000;
-  const tomorrow = now + 36 * 60 * 60 * 1000;
-
-  const live = matches
-    .filter(isLive)
-    .sort((a, b) => timestamp(a) - timestamp(b));
-
-  const recent = matches
-    .filter(
-      (match) =>
-        isFinished(match) &&
-        timestamp(match) >= yesterday &&
-        timestamp(match) <= now,
-    )
-    .sort((a, b) => timestamp(b) - timestamp(a));
-
-  const upcoming = matches
-    .filter(
-      (match) =>
-        !isLive(match) &&
-        !isFinished(match) &&
-        timestamp(match) >= now &&
-        timestamp(match) <= tomorrow,
-    )
-    .sort((a, b) => timestamp(a) - timestamp(b));
-
-  const selected = [
-    ...live,
-    ...recent,
-    ...upcoming,
-  ];
-
-  const unique = Array.from(
+function removeDuplicates(matches: Match[]): Match[] {
+  return Array.from(
     new Map(
-      selected.map((match) => [matchKey(match), match]),
+      matches.map((match) => [matchKey(match), match]),
     ).values(),
   );
+}
 
-  if (unique.length > 0) {
-    return unique.slice(0, 16);
+function sortRoundMatches(matches: Match[]): Match[] {
+  return [...matches].sort((a, b) => {
+    const getPriority = (match: Match) => {
+      if (isLive(match)) return 0;
+      if (!isFinished(match)) return 1;
+      return 2;
+    };
+
+    const priorityA = getPriority(a);
+    const priorityB = getPriority(b);
+
+    if (priorityA !== priorityB) {
+      return priorityA - priorityB;
+    }
+
+    if (priorityA === 2) {
+      return timestamp(b) - timestamp(a);
+    }
+
+    return timestamp(a) - timestamp(b);
+  });
+}
+
+function selectMatches(matches: Match[]): Match[] {
+  if (matches.length === 0) {
+    return [];
   }
 
-  // Se não houver jogos em directo, apresenta os resultados
-  // mais recentes e, depois, os próximos jogos disponíveis.
-  const latestResults = matches
-    .filter(isFinished)
-    .sort((a, b) => timestamp(b) - timestamp(a))
-    .slice(0, 6);
+  const now = Date.now();
+  const unique = removeDuplicates(matches);
 
-  const nextMatches = matches
+  // 1. Prioridade aos jogos em directo.
+  const liveMatches = unique.filter(isLive);
+
+  if (liveMatches.length > 0) {
+    const selectedRound = Math.max(
+      ...liveMatches.map((match) => match.round),
+    );
+
+    return sortRoundMatches(
+      unique.filter((match) => match.round === selectedRound),
+    ).slice(0, 16);
+  }
+
+  // 2. Selecciona a jornada com o resultado finalizado mais recente.
+  const finishedMatches = unique.filter(
+    (match) => isFinished(match) && Number.isFinite(timestamp(match)),
+  );
+
+  if (finishedMatches.length > 0) {
+    const latestFinished = finishedMatches.reduce((latest, match) =>
+      timestamp(match) > timestamp(latest) ? match : latest,
+    );
+
+    const selectedRound = latestFinished.round;
+
+    return sortRoundMatches(
+      unique.filter((match) => match.round === selectedRound),
+    ).slice(0, 16);
+  }
+
+  // 3. Sem resultados finalizados, apresenta a próxima jornada.
+  const upcomingMatches = unique
     .filter(
       (match) =>
-        !isLive(match) &&
         !isFinished(match) &&
+        Number.isFinite(timestamp(match)) &&
         timestamp(match) > now,
     )
-    .sort((a, b) => timestamp(a) - timestamp(b))
-    .slice(0, 6);
+    .sort((a, b) => timestamp(a) - timestamp(b));
 
-  return [...latestResults, ...nextMatches].slice(0, 12);
+  if (upcomingMatches.length > 0) {
+    const selectedRound = upcomingMatches[0].round;
+
+    return sortRoundMatches(
+      unique.filter((match) => match.round === selectedRound),
+    ).slice(0, 16);
+  }
+
+  // 4. Alternativa: jornada mais recente disponível.
+  const availableRounds = unique
+    .map((match) => match.round)
+    .filter(Number.isFinite);
+
+  if (availableRounds.length === 0) {
+    return [];
+  }
+
+  const selectedRound = Math.max(...availableRounds);
+
+  return sortRoundMatches(
+    unique.filter((match) => match.round === selectedRound),
+  ).slice(0, 16);
 }
 
 export default function TrumunuLiveTicker({
@@ -198,9 +238,7 @@ export default function TrumunuLiveTicker({
         for (const match of incoming) {
           const oldScore = previous.get(matchKey(match));
 
-          // A primeira consulta cria uma referência inicial.
-          // O alerta só é emitido quando um resultado aumenta
-          // numa consulta posterior.
+          // A primeira consulta estabelece a referência inicial.
           if (!oldScore) continue;
 
           const homeScored =
@@ -260,8 +298,6 @@ export default function TrumunuLiveTicker({
           setConnectionError(true);
         }
       } finally {
-        // Consulta os resultados novamente enquanto o
-        // Trumunu Online estiver activo.
         if (!stopped) {
           pollTimer = setTimeout(loadScores, 15_000);
         }

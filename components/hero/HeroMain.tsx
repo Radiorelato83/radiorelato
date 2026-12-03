@@ -1,5 +1,4 @@
 ﻿
-
 "use client";
 
 import Image from "next/image";
@@ -86,17 +85,25 @@ export default function HeroMain({
             fill
             priority
             sizes="100vw"
-            className={
-              isRelaunch
-                ? "object-cover object-center"
-                : "object-cover object-center"
-            }
+            className="object-cover object-center"
           />
 
-         <div className="absolute inset-0 bg-gradient-to-t from-blue-950/55 via-blue-950/15 to-transparent" />
+          {/* Camada de protecção e contraste sobre a imagem */}
+          <div className="absolute inset-0 bg-gradient-to-t from-blue-950/75 via-blue-950/30 to-blue-950/10" />
+
+          {/* Conteúdo principal */}
           <div className="relative z-10 flex min-h-[560px] max-w-4xl flex-col justify-end px-6 pb-24 pt-24 md:min-h-[540px] md:justify-center md:px-12 md:py-16 lg:px-16">
+
+            {/* Destaque Editorial */}
+            <div className="mb-5 flex w-fit">
+              <span className="inline-flex w-fit items-center rounded-md border-2 border-white bg-red-600 px-5 py-3 text-sm font-black uppercase tracking-widest text-white shadow-xl md:text-base">
+                DESTAQUE EDITORIAL
+              </span>
+            </div>
+
+            {/* Categoria e data */}
             <div className="flex flex-wrap items-center gap-3">
-              <span className="rounded-full bg-red-600 px-4 py-2 text-xs font-black uppercase tracking-wider text-white">
+              <span className="inline-flex items-center rounded-full bg-blue-700/90 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm">
                 {currentNews.category?.name ?? "Notícias"}
               </span>
 
@@ -105,20 +112,19 @@ export default function HeroMain({
               </span>
             </div>
 
-            <p className="mt-6 text-xs font-black uppercase tracking-[0.2em] text-red-400">
-              Rádio Relato · Destaque editorial
-            </p>
-
+            {/* Título da notícia */}
             <h1 className="mt-3 text-3xl font-black leading-tight tracking-tight text-white md:text-5xl lg:text-6xl">
               {currentNews.title}
             </h1>
 
+            {/* Resumo */}
             {currentNews.excerpt && (
               <p className="mt-5 max-w-3xl text-base leading-7 text-white md:text-lg md:leading-8">
                 {currentNews.excerpt}
               </p>
             )}
 
+            {/* Identificação da emissão especial */}
             {isRelaunch && (
               <div className="mt-6">
                 <Image
@@ -135,6 +141,7 @@ export default function HeroMain({
               Redacção Rádio Relato
             </p>
 
+            {/* Link para a notícia */}
             <div className="mt-7">
               <Link
                 href={`/noticias/${currentNews.slug}`}
@@ -146,6 +153,7 @@ export default function HeroMain({
             </div>
           </div>
 
+          {/* Navegação do carrossel */}
           {articles.length > 1 && (
             <div className="absolute bottom-4 right-4 z-20 flex items-center gap-2 md:bottom-6 md:right-6">
               <button
@@ -172,3 +180,7 @@ export default function HeroMain({
     </section>
   );
 }
+
+
+
+

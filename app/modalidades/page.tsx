@@ -1,21 +1,17 @@
 
-
 import Image from "next/image";
 import Link from "next/link";
-import { news } from "@/data/news";
+import {
+  formatArticleDate,
+  getPublishedCategoryPage,
+} from "@/lib/news";
 
-const modalityNewsSlugs = [
-  "angola-marrocos-final-can-futsal-2026",
-  "nba-campeao-entra-a-perder-epoca-2026-27",
-  "petro-interclube-supertaca-vladimiro-romero-2026",
-  "angola-quinto-lugar-mundial-hoquei-2026",
-];
+export const dynamic = "force-dynamic";
 
-const modalityNews = modalityNewsSlugs
-  .map((slug) => news.find((item) => item.slug === slug))
-  .filter((article) => article !== undefined);
+export default async function ModalidadesPage() {
+  const result = await getPublishedCategoryPage("modalidades");
+  const modalityNews = result?.articles ?? [];
 
-export default function ModalidadesPage() {
   return (
     <main className="min-h-screen bg-gray-100">
       <section className="w-full bg-blue-950">
@@ -72,19 +68,24 @@ export default function ModalidadesPage() {
                   className="block h-full"
                 >
                   <div className="relative aspect-[4/3] overflow-hidden bg-gray-200">
-                    <Image
-                      src={article.image}
-                      alt={article.title}
-                      width={800}
-                      height={600}
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                      className="h-full w-full object-cover"
-                    />
+                    {article.image_url ? (
+                      <Image
+                        src={article.image_url}
+                        alt={article.title}
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center text-sm text-gray-500">
+                        Imagem não disponível
+                      </div>
+                    )}
                   </div>
 
                   <div className="p-4">
                     <p className="text-xs font-bold uppercase tracking-wide text-red-600">
-                      {article.category}
+                      {article.category?.name ?? "Modalidades"}
                     </p>
 
                     <h3 className="mt-2 text-base font-black leading-snug text-gray-900">
@@ -95,9 +96,11 @@ export default function ModalidadesPage() {
                       {article.excerpt}
                     </p>
 
-                    <p className="mt-3 text-xs text-gray-500">
-                      {article.date}
-                    </p>
+                    {article.published_at && (
+                      <p className="mt-3 text-xs text-gray-500">
+                        {formatArticleDate(article.published_at)}
+                      </p>
+                    )}
                   </div>
                 </Link>
               </article>

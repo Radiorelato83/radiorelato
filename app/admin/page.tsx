@@ -48,9 +48,11 @@ export default async function AdminPage() {
             <p className="text-sm font-semibold uppercase tracking-wider text-blue-700">
               Rádio Relato
             </p>
+
             <h1 className="mt-1 text-3xl font-bold text-slate-900">
               Administração editorial
             </h1>
+
             <p className="mt-2 text-slate-600">
               Bem-vindo, {profile.display_name || user.email}.
             </p>
@@ -71,10 +73,12 @@ export default async function AdminPage() {
             <p className="text-sm text-slate-500">Rascunhos</p>
             <p className="mt-2 text-3xl font-bold">{drafts ?? 0}</p>
           </div>
+
           <div className="rounded-xl bg-white p-5 shadow-sm">
             <p className="text-sm text-slate-500">Aguardam aprovação</p>
             <p className="mt-2 text-3xl font-bold">{pending ?? 0}</p>
           </div>
+
           <div className="rounded-xl bg-white p-5 shadow-sm">
             <p className="text-sm text-slate-500">Publicados no sistema</p>
             <p className="mt-2 text-3xl font-bold">{published ?? 0}</p>
@@ -85,9 +89,9 @@ export default async function AdminPage() {
           <h2 className="text-xl font-bold text-slate-900">
             Gestão da redacção
           </h2>
+
           <p className="mt-2 text-slate-600">
-            Esta área será expandida para gerir notícias, imagens, categorias,
-            autores, destaques e aprovações.
+            Gere notícias, imagens, categorias, autores, destaques e aprovações.
           </p>
 
           <div className="mt-5 flex flex-wrap gap-3">
@@ -97,11 +101,19 @@ export default async function AdminPage() {
             >
               Gerir artigos
             </Link>
+
             <Link
               href="/admin/aprovacoes"
               className="rounded-lg border border-slate-300 px-4 py-3 font-semibold text-slate-700 hover:bg-slate-50"
             >
               Aprovações editoriais
+            </Link>
+
+            <Link
+              href="/admin/imagens"
+              className="rounded-lg border border-slate-300 px-4 py-3 font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Biblioteca de imagens
             </Link>
           </div>
         </section>

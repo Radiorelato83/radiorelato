@@ -1,3 +1,4 @@
+
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -28,15 +29,25 @@ export default async function Page({
       <div className="mx-auto w-full max-w-5xl px-4 py-10 md:px-6 md:py-14">
         <Link
           href="/noticias"
-          className="inline-flex text-sm font-bold text-blue-900 transition hover:text-red-600"
+          className="inline-flex items-center gap-2 text-sm font-bold text-blue-900 transition hover:text-red-600"
         >
-          ← Todas as notícias
+          <span aria-hidden="true">←</span>
+          Voltar às notícias
         </Link>
 
         <article className="mt-6 overflow-hidden rounded-3xl bg-white p-5 shadow-sm md:p-10">
-          <span className="text-sm font-black uppercase tracking-wider text-red-600">
-            {article.category?.name ?? "Notícias"}
-          </span>
+          {article.category?.slug ? (
+            <Link
+              href={`/noticias/categoria/${article.category.slug}`}
+              className="inline-block text-sm font-black uppercase tracking-wider text-red-600 transition hover:text-blue-950"
+            >
+              {article.category.name}
+            </Link>
+          ) : (
+            <span className="text-sm font-black uppercase tracking-wider text-red-600">
+              {article.category?.name ?? "Notícias"}
+            </span>
+          )}
 
           <h1 className="mt-4 text-3xl font-black leading-tight tracking-tight text-blue-950 md:text-5xl">
             {article.title}
@@ -63,6 +74,27 @@ export default async function Page({
             <p className="mx-auto mt-8 max-w-3xl text-xl font-semibold leading-8 text-slate-800">
               {article.excerpt}
             </p>
+          )}
+
+          {article.audio_url && (
+            <section className="mx-auto mt-8 max-w-3xl rounded-2xl border border-blue-100 bg-blue-50 p-5">
+              <h2 className="mb-3 text-lg font-bold text-blue-950">
+                Ouvir Agora
+              </h2>
+
+              <audio
+                controls
+                preload="metadata"
+                className="w-full"
+              >
+                <source src={article.audio_url} />
+                O seu navegador não suporta a reprodução de áudio.
+              </audio>
+
+              <p className="mt-2 text-xs text-slate-500">
+                Áudio da Rádio Relato
+              </p>
+            </section>
           )}
 
           <div className="mx-auto mt-7 max-w-3xl space-y-6 text-lg leading-8 text-slate-700">

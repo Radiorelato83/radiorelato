@@ -1,4 +1,7 @@
 
+
+
+
 type ApiMatch = {
   id: string;
   round: number;
@@ -41,6 +44,9 @@ type Fixture = {
   date: string;
   time: string;
   venue: string;
+  status?: string;
+  homeScore?: number | null;
+  awayScore?: number | null;
   radioCommentary?: boolean;
 };
 
@@ -50,8 +56,11 @@ type FallbackData = {
   upcomingGirabolaMatches: Fixture[];
 };
 
+const API_URL =
+  "https://www.ligaunitelgirabola.com/api/ancaf?format=matches";
+
 function repairText(value: string): string {
-  if (!/[ÃÂâ]/.test(value)) return value;
+  if (!/[ÃƒÃ‚Ã¢]/.test(value)) return value;
 
   try {
     const bytes = Uint8Array.from(
@@ -66,6 +75,10 @@ function repairText(value: string): string {
   } catch {
     return value;
   }
+}
+
+function normalizeStatus(status: string): string {
+  return status.trim().toLowerCase();
 }
 
 function formatDate(value: string): string {
@@ -98,19 +111,27 @@ function roundLabel(round: number): string {
   return `${round}.ª Jornada`;
 }
 
+function isValidMatch(match: ApiMatch): boolean {
+  return (
+    typeof match.round === "number" &&
+    Boolean(match.homeTeamId) &&
+    Boolean(match.awayTeamId) &&
+    Boolean(match.homeTeam) &&
+    Boolean(match.awayTeam) &&
+    !Number.isNaN(new Date(match.date).getTime())
+  );
+}
+
 export async function getGirabolaLiveData(
-  fallback: FallbackData,
+  _fallback: FallbackData,
 ): Promise<FallbackData> {
   try {
-    const response = await fetch(
-      "https://www.ligaunitelgirabola.com/api/ancaf?format=matches",
-      {
-        next: { revalidate: 300 },
-        headers: {
-          Accept: "application/json",
-        },
+    const response = await fetch(API_URL, {
+      next: { revalidate: 300 },
+      headers: {
+        Accept: "application/json",
       },
-    );
+    });
 
     if (!response.ok) {
       throw new Error(
@@ -122,12 +143,28 @@ export async function getGirabolaLiveData(
       matches?: ApiMatch[];
     };
 
-    const matches = payload.matches;
-
-    if (!Array.isArray(matches) || matches.length === 0) {
-      throw new Error("A API não devolveu jogos válidos.");
+    if (!Array.isArray(payload.matches)) {
+      throw new Error(
+        "A API não devolveu uma lista válida de jogos.",
+      );
     }
 
+    const matches = payload.matches.filter(isValidMatch);
+
+    if (matches.length === 0) {
+      throw new Error(
+        "Não existem jogos válidos na resposta da API.",
+      );
+    }
+
+    const finished = matches.filter(
+      (match) =>
+        normalizeStatus(match.status) === "finished" &&
+        typeof match.homeScore === "number" &&
+        typeof match.awayScore === "number",
+    );
+
+    // Criar a lista de equipas para calcular a classificação.
     const teams = new Map<
       string,
       {
@@ -143,8 +180,6 @@ export async function getGirabolaLiveData(
     >();
 
     for (const match of matches) {
-      if (!match.homeTeamId || !match.awayTeamId) continue;
-
       if (!teams.has(match.homeTeamId)) {
         teams.set(match.homeTeamId, {
           team: repairText(match.homeTeam),
@@ -172,13 +207,7 @@ export async function getGirabolaLiveData(
       }
     }
 
-    const finished = matches.filter(
-      (match) =>
-        match.status === "finished" &&
-        typeof match.homeScore === "number" &&
-        typeof match.awayScore === "number",
-    );
-
+    // Calcular a classificação apenas com jogos concluídos.
     for (const match of finished) {
       const home = teams.get(match.homeTeamId);
       const away = teams.get(match.awayTeamId);
@@ -230,95 +259,130 @@ export async function getGirabolaLiveData(
         ...team,
       }));
 
-    // Conta quantos jogos foram concluídos em cada jornada.
-    const finishedByRound = new Map<number, ApiMatch[]>();
+    // Agrupar todos os jogos por jornada.
+    const matchesByRound = new Map<number, ApiMatch[]>();
 
-    for (const match of finished) {
+    for (const match of matches) {
       const roundMatches =
-        finishedByRound.get(match.round) ?? [];
+        matchesByRound.get(match.round) ?? [];
 
       roundMatches.push(match);
-      finishedByRound.set(match.round, roundMatches);
+      matchesByRound.set(match.round, roundMatches);
     }
 
-    // A 7.ª jornada pode ter começado sem a 6.ª estar totalmente concluída.
-    // Consideramos como jornada de resultados a mais recente com pelo
-    // menos cinco jogos concluídos.
-    const completedRounds = Array.from(
-      finishedByRound.entries(),
-    )
-      .filter(([, roundMatches]) => roundMatches.length >= 5)
-      .sort(([roundA], [roundB]) => roundB - roundA);
+    // Uma jornada só é considerada concluída quando
+    // os seus oito jogos estão terminados e têm resultados.
+    const completedRounds = Array.from(matchesByRound.entries())
+      .filter(([_, roundMatches]) => {
+        return (
+          roundMatches.length === 8 &&
+          roundMatches.every(
+            (match) =>
+              normalizeStatus(match.status) === "finished" &&
+              typeof match.homeScore === "number" &&
+              typeof match.awayScore === "number",
+          )
+        );
+      })
+      .map(([round]) => round)
+      .sort((a, b) => a - b);
 
-    const latestFinishedRound =
-      completedRounds[0]?.[0] ??
-      Math.max(...finished.map((match) => match.round));
+    // Última jornada totalmente concluída.
+    const latestCompletedRound =
+      completedRounds.length > 0
+        ? completedRounds[completedRounds.length - 1]
+        : null;
 
-    const selectedRoundMatches =
-      finishedByRound.get(latestFinishedRound) ?? [];
+    // Resultados da última jornada totalmente concluída.
+    const recentResults =
+      latestCompletedRound === null
+        ? []
+        : (matchesByRound.get(latestCompletedRound) ?? [])
+            .sort(
+              (a, b) =>
+                new Date(b.date).getTime() -
+                new Date(a.date).getTime(),
+            )
+            .map((match) => ({
+              round: roundLabel(match.round),
+              home: repairText(match.homeTeam),
+              away: repairText(match.awayTeam),
+              date: formatDate(match.date),
+              homeScore: match.homeScore as number,
+              awayScore: match.awayScore as number,
+            }));
 
-    const recentResults = [...selectedRoundMatches]
-      .sort(
-        (a, b) =>
-          new Date(b.date).getTime() -
-          new Date(a.date).getTime(),
-      )
-      .map((match) => ({
-        round: roundLabel(match.round),
-        home: repairText(match.homeTeam),
-        away: repairText(match.awayTeam),
-        date: formatDate(match.date),
-        homeScore: match.homeScore as number,
-        awayScore: match.awayScore as number,
-      }));
+    // Procurar a primeira jornada seguinte que tenha
+    // oito jogos e ainda não esteja totalmente concluída.
+    const activeRound = Array.from(matchesByRound.entries())
+      .filter(([round, roundMatches]) => {
+        const isAfterCompletedRound =
+          latestCompletedRound === null ||
+          round > latestCompletedRound;
 
-    const upcomingMatches = matches
-      .filter(
-        (match) =>
-          match.status === "scheduled" &&
-          new Date(match.date).getTime() >= Date.now(),
-      )
-      .sort(
-        (a, b) =>
-          new Date(a.date).getTime() -
-          new Date(b.date).getTime(),
-      )
-      .slice(0, 8)
-      .map((match) => ({
-        round: roundLabel(match.round),
-        home: repairText(match.homeTeam),
-        away: repairText(match.awayTeam),
-        date: formatDate(match.date),
-        time: formatTime(match.date),
-        venue: repairText(
-          match.stadium || "Estádio por confirmar",
-        ),
-        radioCommentary: false,
-      }));
+        const hasEightMatches = roundMatches.length === 8;
 
-    if (standings.length === 0 || finished.length === 0) {
+        const hasUnfinishedMatches = roundMatches.some(
+          (match) =>
+            normalizeStatus(match.status) !== "finished",
+        );
+
+        return (
+          isAfterCompletedRound &&
+          hasEightMatches &&
+          hasUnfinishedMatches
+        );
+      })
+      .map(([round]) => round)
+      .sort((a, b) => a - b)[0];
+
+    // Mostrar os oito jogos da jornada activa:
+    // resultados dos jogos terminados e horários dos restantes.
+    const upcomingMatches =
+      activeRound === undefined
+        ? []
+        : (matchesByRound.get(activeRound) ?? [])
+            .sort(
+              (a, b) =>
+                new Date(a.date).getTime() -
+                new Date(b.date).getTime(),
+            )
+            .map((match) => ({
+              round: roundLabel(match.round),
+              home: repairText(match.homeTeam),
+              away: repairText(match.awayTeam),
+              date: formatDate(match.date),
+              time: formatTime(match.date),
+              venue: repairText(
+                match.stadium || "Estádio por confirmar",
+              ),
+              status: normalizeStatus(match.status),
+              homeScore: match.homeScore,
+              awayScore: match.awayScore,
+              radioCommentary: false,
+            }));
+
+    if (finished.length === 0 || standings.length === 0) {
       throw new Error(
-        "Não foi possível calcular a classificação.",
+        "Não existem resultados suficientes para calcular a classificação.",
       );
     }
 
     return {
       girabolaStandings: standings,
-      recentGirabolaResults:
-        recentResults.length > 0
-          ? recentResults
-          : fallback.recentGirabolaResults,
-      upcomingGirabolaMatches:
-        upcomingMatches.length > 0
-          ? upcomingMatches
-          : fallback.upcomingGirabolaMatches,
+      recentGirabolaResults: recentResults,
+      upcomingGirabolaMatches: upcomingMatches,
     };
   } catch (error) {
     console.error(
-      "Erro ao atualizar dados do Girabola:",
+      "Erro ao actualizar dados do Girabola:",
       error,
     );
 
-    return fallback;
+    return {
+      girabolaStandings: [],
+      recentGirabolaResults: [],
+      upcomingGirabolaMatches: [],
+    };
   }
 }

@@ -50,7 +50,7 @@ export default function ContactosPage() {
                   </h3>
 
                   <p className="text-gray-600">
-                    contacto@radiorelato.ao
+                    radiorelato01@gmail.com
                   </p>
                 </div>
               </div>

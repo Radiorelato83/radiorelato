@@ -1,4 +1,5 @@
 ﻿
+
 import HeroPremium from "@/components/hero/HeroPremium";
 import NewsSection from "@/components/NewsSection";
 import TodayCenter from "@/components/TodayCenter";
@@ -14,8 +15,11 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const published = await getPublishedArticles({ limit: 20 });
-  const secondaryNews = published.filter((article) => !article.is_featured);
+  // Carrega apenas artigos publicados que NÃO são destaques.
+  const secondaryNews = await getPublishedArticles({
+    featured: false,
+    limit: 20,
+  });
 
   const supabase = await createClient();
 
@@ -28,7 +32,10 @@ export default async function Home() {
     .order("display_order", { ascending: true });
 
   if (error) {
-    console.error("Erro ao carregar banners de transmissÃ£o:", error.message);
+    console.error(
+      "Erro ao carregar banners de transmissão:",
+      error.message
+    );
   }
 
   return (
@@ -42,8 +49,6 @@ export default async function Home() {
       </div>
 
       <NewsSection articles={secondaryNews} />
-
-
 
       <ProgramsSection />
 

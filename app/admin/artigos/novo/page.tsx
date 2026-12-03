@@ -1,10 +1,14 @@
 
+
+
 "use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import ImageLibraryPicker from "../ImageLibraryPicker";
+import ArticleAudioUploader from "../ArticleAudioUploader";
 
 type Category = {
   id: string;
@@ -20,7 +24,10 @@ export default function NovaNoticiaPage() {
   const [resumo, setResumo] = useState("");
   const [conteudo, setConteudo] = useState("");
   const [imagem, setImagem] = useState("");
+  const [audio, setAudio] = useState("");
   const [categoriaId, setCategoriaId] = useState("");
+  const [destacar, setDestacar] = useState(false);
+  const [heroOrder, setHeroOrder] = useState("");
   const [erro, setErro] = useState("");
   const [mensagem, setMensagem] = useState("");
   const [loading, setLoading] = useState(false);
@@ -109,6 +116,11 @@ export default function NovaNoticiaPage() {
       return;
     }
 
+    if (destacar && !["1", "2", "3"].includes(heroOrder)) {
+      setErro("Seleccione a posição do destaque: 1.º, 2.º ou 3.º.");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -142,7 +154,9 @@ export default function NovaNoticiaPage() {
         .maybeSingle();
 
       if (consultaError) {
-        setErro(`Não foi possível validar o endereço: ${consultaError.message}`);
+        setErro(
+          `Não foi possível validar o endereço: ${consultaError.message}`
+        );
         return;
       }
 
@@ -151,20 +165,72 @@ export default function NovaNoticiaPage() {
         return;
       }
 
-      const { error: insertError } = await supabase.from("articles").insert({
-        title: titulo.trim(),
-        slug: slugFinal,
-        excerpt: resumo.trim() || null,
-        content: conteudo.trim(),
-        image_url: imagem.trim() || null,
-        category_id: categoriaId || null,
-        author_id: user.id,
-        status: "draft",
-        is_featured: false,
-      });
+      if (destacar) {
+        const {
+          count,
+          error: destaquesError,
+        } = await supabase
+          .from("articles")
+          .select("id", { count: "exact", head: true })
+          .eq("is_featured", true);
+
+        if (destaquesError) {
+          setErro(
+            `Não foi possível verificar os destaques: ${destaquesError.message}`
+          );
+          return;
+        }
+
+        if ((count ?? 0) >= 3) {
+          setErro(
+            "Já existem três artigos destacados. Retire primeiro o destaque de outro artigo."
+          );
+          return;
+        }
+
+        const { data: ocupante, error: ordemError } = await supabase
+          .from("articles")
+          .select("id, title")
+          .eq("is_featured", true)
+          .eq("hero_order", Number(heroOrder))
+          .limit(1)
+          .maybeSingle();
+
+        if (ordemError) {
+          setErro(
+            `Não foi possível verificar a posição: ${ordemError.message}`
+          );
+          return;
+        }
+
+        if (ocupante) {
+          setErro(
+            `A posição ${heroOrder} já está ocupada pelo artigo "${ocupante.title}". Escolha outra posição.`
+          );
+          return;
+        }
+      }
+
+      const { error: insertError } = await supabase
+        .from("articles")
+        .insert({
+          title: titulo.trim(),
+          slug: slugFinal,
+          excerpt: resumo.trim() || null,
+          content: conteudo.trim(),
+          image_url: imagem.trim() || null,
+          audio_url: audio.trim() || null,
+          category_id: categoriaId || null,
+          author_id: user.id,
+          status: "draft",
+          is_featured: destacar,
+          hero_order: destacar ? Number(heroOrder) : null,
+        });
 
       if (insertError) {
-        setErro(`Não foi possível guardar a notícia: ${insertError.message}`);
+        setErro(
+          `Não foi possível guardar a notícia: ${insertError.message}`
+        );
         return;
       }
 
@@ -181,7 +247,9 @@ export default function NovaNoticiaPage() {
   if (verificando) {
     return (
       <main className="min-h-screen bg-slate-100 p-8">
-        <p className="text-slate-700">A verificar o acesso administrativo...</p>
+        <p className="text-slate-700">
+          A verificar o acesso administrativo...
+        </p>
       </main>
     );
   }
@@ -193,19 +261,21 @@ export default function NovaNoticiaPage() {
           href="/admin/artigos"
           className="text-sm font-medium text-blue-800 underline"
         >
-          ← Voltar à gestão de notícias
+          Voltar aos artigos
         </Link>
 
-        <h1 className="mt-4 text-3xl font-bold text-blue-950">
-          Nova notícia
-        </h1>
-        <p className="mt-2 text-slate-600">
-          Preencha os dados editoriais. A notícia será guardada como rascunho.
-        </p>
+        <div className="mb-8 mt-5">
+          <h1 className="text-3xl font-bold text-slate-900">
+            Nova notícia
+          </h1>
+          <p className="mt-2 text-slate-600">
+            Preencha os dados para criar um novo artigo.
+          </p>
+        </div>
 
         <form
           onSubmit={guardarRascunho}
-          className="mt-8 space-y-6 rounded-xl bg-white p-6 shadow-sm md:p-8"
+          className="space-y-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
         >
           <div>
             <label htmlFor="titulo" className="mb-2 block font-medium">
@@ -213,32 +283,26 @@ export default function NovaNoticiaPage() {
             </label>
             <input
               id="titulo"
+              type="text"
               required
-              maxLength={250}
               value={titulo}
-              onChange={(event) => {
-                const valor = event.target.value;
-                setTitulo(valor);
-                setSlug(gerarSlug(valor));
-              }}
+              onChange={(event) => setTitulo(event.target.value)}
+              placeholder="Título da notícia"
               className="w-full rounded-lg border border-slate-300 px-3 py-3"
             />
           </div>
 
           <div>
             <label htmlFor="slug" className="mb-2 block font-medium">
-              Endereço da notícia (slug) *
+              Endereço da notícia (slug)
             </label>
             <input
               id="slug"
-              required
               value={slug}
               onChange={(event) => setSlug(event.target.value)}
+              placeholder="Gerado automaticamente a partir do título"
               className="w-full rounded-lg border border-slate-300 px-3 py-3"
             />
-            <p className="mt-1 text-xs text-slate-500">
-              Exemplo: /noticias/nome-da-noticia
-            </p>
           </div>
 
           <div>
@@ -257,7 +321,7 @@ export default function NovaNoticiaPage() {
 
           <div>
             <label htmlFor="conteudo" className="mb-2 block font-medium">
-              Conteúdo da notícia *
+              Conteúdo *
             </label>
             <textarea
               id="conteudo"
@@ -269,23 +333,38 @@ export default function NovaNoticiaPage() {
             />
           </div>
 
-          <div>
-            <label htmlFor="imagem" className="mb-2 block font-medium">
-              Endereço da imagem
+          <div className="space-y-3">
+            <label className="block font-medium">
+              Imagem do artigo
             </label>
-            <input
-              id="imagem"
-              type="text"
+
+            <ImageLibraryPicker
               value={imagem}
-              onChange={(event) => setImagem(event.target.value)}
-              placeholder="/noticias/nome-da-imagem.jpg"
-              className="w-full rounded-lg border border-slate-300 px-3 py-3"
+              onChange={setImagem}
             />
-            <p className="mt-1 text-xs text-slate-500">
-              Pode indicar uma imagem já existente na pasta public/noticias.
-              O carregamento directo de imagens será implementado numa etapa seguinte.
-            </p>
+
+            <div>
+              <label
+                htmlFor="imagem"
+                className="mb-2 block text-sm font-medium"
+              >
+                Ou introduza manualmente o endereço da imagem
+              </label>
+              <input
+                id="imagem"
+                type="text"
+                value={imagem}
+                onChange={(event) => setImagem(event.target.value)}
+                placeholder="Endereço da imagem"
+                className="w-full rounded-lg border border-slate-300 px-3 py-3"
+              />
+            </div>
           </div>
+
+          <ArticleAudioUploader
+            value={audio}
+            onChange={setAudio}
+          />
 
           <div>
             <label htmlFor="categoria" className="mb-2 block font-medium">
@@ -304,10 +383,56 @@ export default function NovaNoticiaPage() {
                 </option>
               ))}
             </select>
+
             {categorias.length === 0 && (
               <p className="mt-1 text-xs text-amber-700">
                 Ainda não existem categorias cadastradas no Supabase.
               </p>
+            )}
+          </div>
+
+          <div className="rounded-lg border border-slate-300 bg-slate-50 p-4">
+            <div className="flex items-center gap-3">
+              <input
+                id="destacar"
+                type="checkbox"
+                checked={destacar}
+                onChange={(event) => {
+                  setDestacar(event.target.checked);
+                  if (!event.target.checked) setHeroOrder("");
+                }}
+                className="h-5 w-5 accent-blue-900"
+              />
+              <label htmlFor="destacar" className="font-medium text-slate-800">
+                Destacar este artigo na página inicial
+              </label>
+            </div>
+
+            {destacar && (
+              <div className="mt-4">
+                <label
+                  htmlFor="heroOrder"
+                  className="mb-2 block font-medium"
+                >
+                  Posição do destaque *
+                </label>
+                <select
+                  id="heroOrder"
+                  required
+                  value={heroOrder}
+                  onChange={(event) => setHeroOrder(event.target.value)}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-3"
+                >
+                  <option value="">Seleccione a posição</option>
+                  <option value="1">1.º destaque</option>
+                  <option value="2">2.º destaque</option>
+                  <option value="3">3.º destaque</option>
+                </select>
+                <p className="mt-2 text-sm text-slate-600">
+                  A posição será validada antes de guardar. Cada artigo
+                  destacado deve ocupar uma posição diferente.
+                </p>
+              </div>
             )}
           </div>
 
