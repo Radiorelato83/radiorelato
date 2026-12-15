@@ -1,0 +1,95 @@
+"use client";
+
+import { useState } from "react";
+
+type ShareButtonsProps = {
+  url: string;
+  title: string;
+  excerpt?: string | null;
+};
+
+export default function ShareButtons({
+  url,
+  title,
+  excerpt,
+}: ShareButtonsProps) {
+  const [copied, setCopied] = useState(false);
+
+  const shareText = excerpt
+    ? `${title}\n${excerpt}\n${url}`
+    : `${title}\n${url}`;
+
+  const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2500);
+    } catch {
+      window.prompt("Copie o endereço da notícia:", url);
+    }
+  }
+
+  async function shareNative() {
+    if (!navigator.share) {
+      await copyLink();
+      return;
+    }
+
+    try {
+      await navigator.share({
+        title,
+        text: excerpt || title,
+        url,
+      });
+    } catch {
+      // A partilha pode ser cancelada pelo utilizador.
+    }
+  }
+
+  return (
+    <section className="mx-auto mt-8 max-w-3xl border-t border-slate-200 pt-6">
+      <h2 className="mb-4 text-lg font-black text-blue-950">
+        Partilhar esta notícia
+      </h2>
+
+      <div className="flex flex-wrap gap-3">
+        <a
+          href={facebookUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="rounded-xl bg-[#1877F2] px-4 py-3 text-sm font-bold text-white"
+        >
+          Facebook
+        </a>
+
+        <a
+          href={whatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="rounded-xl bg-[#25D366] px-4 py-3 text-sm font-bold text-white"
+        >
+          WhatsApp
+        </a>
+
+        <button
+          type="button"
+          onClick={copyLink}
+          className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800"
+        >
+          {copied ? "Link copiado!" : "Copiar link"}
+        </button>
+
+        <button
+          type="button"
+          onClick={shareNative}
+          className="rounded-xl bg-blue-950 px-4 py-3 text-sm font-bold text-white"
+        >
+          Mais opções
+        </button>
+      </div>
+    </section>
+  );
+}
