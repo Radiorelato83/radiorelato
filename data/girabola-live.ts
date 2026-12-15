@@ -270,34 +270,69 @@ export async function getGirabolaLiveData(
       matchesByRound.set(match.round, roundMatches);
     }
 
-    // Uma jornada só é considerada concluída quando
-    // os seus oito jogos estão terminados e têm resultados.
-    const completedRounds = Array.from(matchesByRound.entries())
-      .filter(([_, roundMatches]) => {
-        return (
-          roundMatches.length === 8 &&
-          roundMatches.every(
-            (match) =>
-              normalizeStatus(match.status) === "finished" &&
-              typeof match.homeScore === "number" &&
-              typeof match.awayScore === "number",
-          )
-        );
-      })
+    // Identificar a jornada em curso pela jornada mais avançada
+    // que já tenha pelo menos um jogo terminado. Isto permite
+    // tratar jornadas com partidas adiadas sem bloquear a seguinte.
+    const roundsWithFinishedMatches = Array.from(matchesByRound.entries())
+      .filter(([_, roundMatches]) =>
+        roundMatches.some(
+          (match) =>
+            normalizeStatus(match.status) === "finished" &&
+            typeof match.homeScore === "number" &&
+            typeof match.awayScore === "number",
+        ),
+      )
       .map(([round]) => round)
       .sort((a, b) => a - b);
 
-    // Última jornada totalmente concluída.
-    const latestCompletedRound =
-      completedRounds.length > 0
-        ? completedRounds[completedRounds.length - 1]
+    const latestRoundWithFinished =
+      roundsWithFinishedMatches.length > 0
+        ? roundsWithFinishedMatches[roundsWithFinishedMatches.length - 1]
         : null;
 
-    // Resultados da última jornada totalmente concluída.
-    const recentResults =
-      latestCompletedRound === null
+    const latestRoundMatches =
+      latestRoundWithFinished === null
         ? []
-        : (matchesByRound.get(latestCompletedRound) ?? [])
+        : matchesByRound.get(latestRoundWithFinished) ?? [];
+
+    const latestRoundHasPendingMatches = latestRoundMatches.some(
+      (match) => normalizeStatus(match.status) !== "finished",
+    );
+
+    const nextScheduledRound = Array.from(matchesByRound.entries())
+      .filter(([round, roundMatches]) =>
+        (latestRoundWithFinished === null ||
+          round > latestRoundWithFinished) &&
+        roundMatches.length === 8 &&
+        roundMatches.some(
+          (match) => normalizeStatus(match.status) !== "finished",
+        ),
+      )
+      .map(([round]) => round)
+      .sort((a, b) => a - b)[0];
+
+    const activeRound =
+      latestRoundWithFinished !== null && latestRoundHasPendingMatches
+        ? latestRoundWithFinished
+        : nextScheduledRound ?? latestRoundWithFinished ?? undefined;
+
+    // Os resultados mostram a jornada imediatamente anterior à agenda.
+    // Jogos adiados dessa jornada não impedem a publicação dos restantes.
+    const resultsRound =
+      activeRound === undefined
+        ? latestRoundWithFinished
+        : activeRound - 1;
+
+    const recentResults =
+      resultsRound === null || resultsRound === undefined
+        ? []
+        : (matchesByRound.get(resultsRound) ?? [])
+            .filter(
+              (match) =>
+                normalizeStatus(match.status) === "finished" &&
+                typeof match.homeScore === "number" &&
+                typeof match.awayScore === "number",
+            )
             .sort(
               (a, b) =>
                 new Date(b.date).getTime() -
@@ -312,32 +347,8 @@ export async function getGirabolaLiveData(
               awayScore: match.awayScore as number,
             }));
 
-    // Procurar a primeira jornada seguinte que tenha
-    // oito jogos e ainda não esteja totalmente concluída.
-    const activeRound = Array.from(matchesByRound.entries())
-      .filter(([round, roundMatches]) => {
-        const isAfterCompletedRound =
-          latestCompletedRound === null ||
-          round > latestCompletedRound;
-
-        const hasEightMatches = roundMatches.length === 8;
-
-        const hasUnfinishedMatches = roundMatches.some(
-          (match) =>
-            normalizeStatus(match.status) !== "finished",
-        );
-
-        return (
-          isAfterCompletedRound &&
-          hasEightMatches &&
-          hasUnfinishedMatches
-        );
-      })
-      .map(([round]) => round)
-      .sort((a, b) => a - b)[0];
-
-    // Mostrar os oito jogos da jornada activa:
-    // resultados dos jogos terminados e horários dos restantes.
+    // Mostrar todos os jogos da jornada em curso, incluindo
+    // resultados já confirmados e encontros ainda agendados.
     const upcomingMatches =
       activeRound === undefined
         ? []
