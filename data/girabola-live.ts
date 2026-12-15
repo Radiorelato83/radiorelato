@@ -342,13 +342,23 @@ export async function getGirabolaLiveData(
       matchesByRound.set(match.round, roundMatches);
     }
 
-    // Identificar a jornada em curso pela jornada mais avançada
-    // que já tenha pelo menos um jogo terminado. Isto permite
-    // tratar jornadas com partidas adiadas sem bloquear a seguinte.
-    // A agenda apresenta a jornada numericamente mais avançada
-    // que ainda tenha jogos por disputar. Assim, um jogo adiado da J14
-    // não impede que a J15 seja apresentada como próxima jornada.
-    const roundsWithPendingMatches = Array.from(matchesByRound.entries())
+    // A jornada mais avançada com resultados concluídos é a referência.
+    // Não escolher simplesmente o maior número de jornada com jogos pendentes:
+    // a API também devolve jornadas futuras (por exemplo, a 30.ª).
+    const finishedRounds = finished
+      .map((match) => match.round)
+      .filter((round, index, all) => all.indexOf(round) === index)
+      .sort((a, b) => a - b);
+
+    const latestFinishedRound =
+      finishedRounds.length > 0
+        ? finishedRounds[finishedRounds.length - 1]
+        : undefined;
+
+    // Se ainda houver jogos por disputar na jornada dos resultados mais
+    // recentes, essa é a jornada apresentada na agenda. Caso contrário,
+    // apresentar a jornada seguinte mais próxima, não uma jornada distante.
+    const pendingRounds = Array.from(matchesByRound.entries())
       .filter(([_, roundMatches]) =>
         roundMatches.some(
           (match) => normalizeStatus(match.status) !== "finished",
@@ -358,18 +368,16 @@ export async function getGirabolaLiveData(
       .sort((a, b) => a - b);
 
     const activeRound =
-      roundsWithPendingMatches.length > 0
-        ? roundsWithPendingMatches[roundsWithPendingMatches.length - 1]
-        : undefined;
+      latestFinishedRound !== undefined &&
+      pendingRounds.includes(latestFinishedRound)
+        ? latestFinishedRound
+        : latestFinishedRound !== undefined
+          ? pendingRounds.find((round) => round > latestFinishedRound)
+          : pendingRounds[0];
 
     const resultsRound =
-      activeRound === undefined
-        ? null
-        : (matchesByRound.get(activeRound) ?? []).some(
-              (match) => normalizeStatus(match.status) === "finished",
-            )
-          ? activeRound
-          : activeRound - 1;
+      latestFinishedRound ??
+      (activeRound !== undefined ? activeRound - 1 : null);
 
     const recentResults =
       resultsRound === null
