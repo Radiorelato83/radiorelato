@@ -19,6 +19,32 @@ const menuItems = [
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [shareMessage, setShareMessage] = useState("");
+
+  async function handleSharePage() {
+    const pageUrl = window.location.href;
+    const pageTitle = document.title || "Rádio Relato";
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: pageTitle,
+          text: "Acompanhe esta página na Rádio Relato.",
+          url: pageUrl,
+        });
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(pageUrl);
+      setShareMessage("Link copiado!");
+    } catch {
+      setShareMessage("Não foi possível copiar o link.");
+    }
+  }
 
   return (
     <header className="relative z-[60] w-full bg-blue-950 text-white shadow-md">
@@ -41,6 +67,37 @@ export default function Header() {
             Paixão pelo desporto!
           </span>
         </Link>
+
+        <div className="mt-3 flex flex-col items-center gap-1">
+          <button
+            type="button"
+            onClick={handleSharePage}
+            className="inline-flex min-h-9 items-center gap-2 rounded-full border border-white/30 bg-white/10 px-4 py-2 text-xs font-bold text-white transition hover:bg-white hover:text-blue-950"
+            aria-label="Partilhar o link desta página"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              className="h-4 w-4"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="6" cy="12" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <path d="m8.6 10.7 6.8-4.4M8.6 13.3l6.8 4.4" />
+            </svg>
+            Partilhar esta página
+          </button>
+          {shareMessage && (
+            <span role="status" aria-live="polite" className="text-[11px] text-blue-200">
+              {shareMessage}
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="border-t border-white/10 bg-blue-950/95">
