@@ -290,41 +290,17 @@ export async function getGirabolaLiveData(
         ? roundsWithFinishedMatches[roundsWithFinishedMatches.length - 1]
         : null;
 
-    const latestRoundMatches =
-      latestRoundWithFinished === null
-        ? []
-        : matchesByRound.get(latestRoundWithFinished) ?? [];
-
-    const latestRoundHasPendingMatches = latestRoundMatches.some(
-      (match) => normalizeStatus(match.status) !== "finished",
-    );
-
-    const nextScheduledRound = Array.from(matchesByRound.entries())
-      .filter(([round, roundMatches]) =>
-        (latestRoundWithFinished === null ||
-          round > latestRoundWithFinished) &&
-        roundMatches.length === 8 &&
-        roundMatches.some(
-          (match) => normalizeStatus(match.status) !== "finished",
-        ),
-      )
-      .map(([round]) => round)
-      .sort((a, b) => a - b)[0];
-
+    // A última jornada com resultados é apresentada em Resultados,
+    // mesmo que tenha um encontro adiado. A agenda apresenta a jornada
+    // seguinte, sem confundir o jogo adiado com a jornada actual.
+    const resultsRound = latestRoundWithFinished;
     const activeRound =
-      latestRoundWithFinished !== null && latestRoundHasPendingMatches
-        ? latestRoundWithFinished
-        : nextScheduledRound ?? latestRoundWithFinished ?? undefined;
-
-    // Os resultados mostram a jornada imediatamente anterior à agenda.
-    // Jogos adiados dessa jornada não impedem a publicação dos restantes.
-    const resultsRound =
-      activeRound === undefined
-        ? latestRoundWithFinished
-        : activeRound - 1;
+      latestRoundWithFinished === null
+        ? nextScheduledRound
+        : latestRoundWithFinished + 1;
 
     const recentResults =
-      resultsRound === null || resultsRound === undefined
+      resultsRound === null
         ? []
         : (matchesByRound.get(resultsRound) ?? [])
             .filter(
