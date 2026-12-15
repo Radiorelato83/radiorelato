@@ -342,42 +342,39 @@ export async function getGirabolaLiveData(
       matchesByRound.set(match.round, roundMatches);
     }
 
-    // A jornada mais avançada com resultados concluídos é a referência.
-    // Não escolher simplesmente o maior número de jornada com jogos pendentes:
-    // a API também devolve jornadas futuras (por exemplo, a 30.ª).
-    const finishedRounds = finished
-      .map((match) => match.round)
-      .filter((round, index, all) => all.indexOf(round) === index)
-      .sort((a, b) => a - b);
-
-    const latestFinishedRound =
-      finishedRounds.length > 0
-        ? finishedRounds[finishedRounds.length - 1]
-        : undefined;
-
-    // Se ainda houver jogos por disputar na jornada dos resultados mais
-    // recentes, essa é a jornada apresentada na agenda. Caso contrário,
-    // apresentar a jornada seguinte mais próxima, não uma jornada distante.
-    const pendingRounds = Array.from(matchesByRound.entries())
-      .filter(([_, roundMatches]) =>
-        roundMatches.some(
-          (match) => normalizeStatus(match.status) !== "finished",
-        ),
-      )
-      .map(([round]) => round)
-      .sort((a, b) => a - b);
-
-    const activeRound =
-      latestFinishedRound !== undefined &&
-      pendingRounds.includes(latestFinishedRound)
-        ? latestFinishedRound
-        : latestFinishedRound !== undefined
-          ? pendingRounds.find((round) => round > latestFinishedRound)
-          : pendingRounds[0];
+    // Seleccionar resultados e agenda pela data real dos jogos.
+    // A API disponibiliza o calendário completo da época; escolher a maior
+    // jornada numericamente pode saltar para a 30.ª jornada, ainda distante.
+    const now = Date.now();
+    const finishedInDateOrder = finished
+      .filter((match) => new Date(match.date).getTime() <= now + 60 * 60 * 1000)
+      .sort(
+        (a, b) =>
+          new Date(b.date).getTime() - new Date(a.date).getTime(),
+      );
 
     const resultsRound =
-      latestFinishedRound ??
-      (activeRound !== undefined ? activeRound - 1 : null);
+      finishedInDateOrder.length > 0
+        ? finishedInDateOrder[0].round
+        : null;
+
+    // Próxima jornada: a jornada que contém o jogo pendente com data futura
+    // mais próxima. Assim, partidas de Maio de 2027 não aparecem em Dezembro.
+    const pendingInDateOrder = matches
+      .filter(
+        (match) =>
+          normalizeStatus(match.status) !== "finished" &&
+          new Date(match.date).getTime() >= now - 60 * 60 * 1000,
+      )
+      .sort(
+        (a, b) =>
+          new Date(a.date).getTime() - new Date(b.date).getTime(),
+      );
+
+    const activeRound =
+      pendingInDateOrder.length > 0
+        ? pendingInDateOrder[0].round
+        : undefined;
 
     const recentResults =
       resultsRound === null
