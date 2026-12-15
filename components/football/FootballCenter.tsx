@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import type { FootballMatch } from "@/lib/football/api-football";
 
 type Props = {
@@ -86,14 +87,25 @@ export default function FootballCenter({ data }: Props) {
 
   return (
     <main className="min-h-screen bg-slate-50 pb-16">
-      <section className="bg-blue-950 px-4 py-10 text-white md:py-14">
-        <div className="mx-auto max-w-7xl">
-          <p className="mb-2 text-xs font-black uppercase tracking-[0.22em] text-blue-300">Rádio Relato · Futebol</p>
-          <h1 className="text-3xl font-black md:text-5xl">Central de Futebol</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-100 md:text-base">
-            Resultados, jogos em directo e calendário das principais competições.
-            Informação independente das emissões da rádio.
-          </p>
+      <section className="w-full bg-blue-950">
+        <div className="relative flex aspect-[16/5] min-h-[145px] w-full items-center justify-center overflow-hidden bg-blue-950 sm:min-h-[190px]">
+          <Image
+            src="/central-do-futebol.png"
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            aria-hidden="true"
+            className="scale-110 object-cover opacity-25 blur-2xl"
+          />
+          <Image
+            src="/central-do-futebol.png"
+            alt="Central do Futebol"
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover"
+          />
         </div>
       </section>
 
