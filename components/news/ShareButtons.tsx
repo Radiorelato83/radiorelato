@@ -14,6 +14,7 @@ export default function ShareButtons({
   excerpt,
 }: ShareButtonsProps) {
   const [copied, setCopied] = useState(false);
+  const [publicationCopied, setPublicationCopied] = useState(false);
 
   const shareText = excerpt
     ? `${title}\n${excerpt}\n${url}`
@@ -32,9 +33,19 @@ export default function ShareButtons({
     }
   }
 
+  async function copyPublication() {
+    try {
+      await navigator.clipboard.writeText(shareText);
+      setPublicationCopied(true);
+      window.setTimeout(() => setPublicationCopied(false), 2500);
+    } catch {
+      window.prompt("Copie o texto completo da publicação:", shareText);
+    }
+  }
+
   async function shareNative() {
     if (!navigator.share) {
-      await copyLink();
+      await copyPublication();
       return;
     }
 
@@ -73,6 +84,16 @@ export default function ShareButtons({
         >
           WhatsApp
         </a>
+
+        <button
+          type="button"
+          onClick={copyPublication}
+          className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-950"
+        >
+          {publicationCopied
+            ? "Publicação copiada!"
+            : "Copiar publicação completa"}
+        </button>
 
         <button
           type="button"
