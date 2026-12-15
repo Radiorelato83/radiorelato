@@ -273,31 +273,25 @@ export async function getGirabolaLiveData(
     // Identificar a jornada em curso pela jornada mais avançada
     // que já tenha pelo menos um jogo terminado. Isto permite
     // tratar jornadas com partidas adiadas sem bloquear a seguinte.
-    const roundsWithFinishedMatches = Array.from(matchesByRound.entries())
+    // A agenda apresenta a jornada numericamente mais avançada
+    // que ainda tenha jogos por disputar. Assim, um jogo adiado da J14
+    // não impede que a J15 seja apresentada como próxima jornada.
+    const roundsWithPendingMatches = Array.from(matchesByRound.entries())
       .filter(([_, roundMatches]) =>
         roundMatches.some(
-          (match) =>
-            normalizeStatus(match.status) === "finished" &&
-            typeof match.homeScore === "number" &&
-            typeof match.awayScore === "number",
+          (match) => normalizeStatus(match.status) !== "finished",
         ),
       )
       .map(([round]) => round)
       .sort((a, b) => a - b);
 
-    const latestRoundWithFinished =
-      roundsWithFinishedMatches.length > 0
-        ? roundsWithFinishedMatches[roundsWithFinishedMatches.length - 1]
-        : null;
-
-    // A última jornada com resultados é apresentada em Resultados,
-    // mesmo que tenha um encontro adiado. A agenda apresenta a jornada
-    // seguinte, sem confundir o jogo adiado com a jornada actual.
-    const resultsRound = latestRoundWithFinished;
     const activeRound =
-      latestRoundWithFinished === null
-        ? nextScheduledRound
-        : latestRoundWithFinished + 1;
+      roundsWithPendingMatches.length > 0
+        ? roundsWithPendingMatches[roundsWithPendingMatches.length - 1]
+        : undefined;
+
+    const resultsRound =
+      activeRound === undefined ? null : activeRound - 1;
 
     const recentResults =
       resultsRound === null
