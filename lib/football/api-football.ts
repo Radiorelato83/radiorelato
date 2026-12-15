@@ -85,7 +85,7 @@ export async function getFootballCenterData() {
   }
 
   const [live, yesterday, today, tomorrow] = await Promise.all([
-    request("live=all", 300),
+    request("live=all", 900),
     request(`date=${luandaDate(-1)}&timezone=Africa%2FLuanda`, 21600),
     request(`date=${luandaDate(0)}&timezone=Africa%2FLuanda`, 21600),
     request(`date=${luandaDate(1)}&timezone=Africa%2FLuanda`, 21600),
