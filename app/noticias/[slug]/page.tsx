@@ -1,13 +1,77 @@
-
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ShareButtons from "@/components/news/ShareButtons";
 import {
   formatArticleDate,
   getPublishedArticleBySlug,
 } from "@/lib/news";
 
 export const dynamic = "force-dynamic";
+
+const SITE_URL = "https://radiorelato.vercel.app";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const article = await getPublishedArticleBySlug(slug);
+
+  if (!article) {
+    return {
+      title: "Notícia não encontrada | Rádio Relato",
+      robots: {
+        index: false,
+        follow: false,
+      },
+    };
+  }
+
+  const description =
+    article.excerpt?.trim() ||
+    `Leia esta notícia na Rádio Relato: ${article.title}`;
+
+  const articleUrl = `${SITE_URL}/noticias/${article.slug}`;
+
+  return {
+    title: article.title,
+    description,
+    alternates: {
+      canonical: articleUrl,
+    },
+    openGraph: {
+      type: "article",
+      url: articleUrl,
+      title: article.title,
+      description,
+      siteName: "Rádio Relato",
+      locale: "pt_AO",
+      ...(article.image_url
+        ? {
+            images: [
+              {
+                url: article.image_url,
+                alt: article.title,
+              },
+            ],
+          }
+        : {}),
+    },
+    twitter: {
+      card: article.image_url ? "summary_large_image" : "summary",
+      title: article.title,
+      description,
+      ...(article.image_url
+        ? {
+            images: [article.image_url],
+          }
+        : {}),
+    },
+  };
+}
 
 export default async function Page({
   params,
@@ -23,6 +87,8 @@ export default async function Page({
     .split(/\n\s*\n/)
     .map((paragraph) => paragraph.trim())
     .filter(Boolean);
+
+  const articleUrl = `${SITE_URL}/noticias/${article.slug}`;
 
   return (
     <main className="min-h-screen bg-[#f4f7fb]">
@@ -82,11 +148,7 @@ export default async function Page({
                 Ouvir Agora
               </h2>
 
-              <audio
-                controls
-                preload="metadata"
-                className="w-full"
-              >
+              <audio controls preload="metadata" className="w-full">
                 <source src={article.audio_url} />
                 O seu navegador não suporta a reprodução de áudio.
               </audio>
@@ -102,6 +164,12 @@ export default async function Page({
               <p key={index}>{paragraph}</p>
             ))}
           </div>
+
+          <ShareButtons
+            url={articleUrl}
+            title={article.title}
+            excerpt={article.excerpt}
+          />
         </article>
       </div>
     </main>
