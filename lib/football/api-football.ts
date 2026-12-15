@@ -50,11 +50,23 @@ async function request(params: string, revalidate: number): Promise<ApiResult> {
       return { matches: [], error: `A API-Football respondeu com erro HTTP ${response.status}.` };
     }
     const payload = await response.json();
-    if (Array.isArray(payload.errors) && payload.errors.length) {
-      console.error("API-Football devolveu erros:", payload.errors);
-      return { matches: [], error: "A API-Football devolveu um erro: " + JSON.stringify(payload.errors).slice(0, 350) };
+    const apiErrors = payload?.errors;
+    const hasApiErrors = Array.isArray(apiErrors)
+      ? apiErrors.length > 0
+      : apiErrors && typeof apiErrors === "object"
+        ? Object.keys(apiErrors).length > 0
+        : typeof apiErrors === "string"
+          ? apiErrors.trim().length > 0
+          : Boolean(apiErrors);
+    if (hasApiErrors) {
+      console.error("API-Football devolveu erros:", apiErrors);
+      return { matches: [], error: "A API-Football devolveu um erro: " + JSON.stringify(apiErrors).slice(0, 350) };
     }
-    const matches = (Array.isArray(payload.response) ? payload.response : [])
+    if (!Array.isArray(payload?.response)) {
+      console.error("API-Football devolveu uma resposta inesperada:", payload);
+      return { matches: [], error: "A API-Football respondeu num formato inesperado. Verifique a chave e o plano de acesso." };
+    }
+    const matches = payload.response
       .map(normalize).filter((match: FootballMatch | null): match is FootballMatch => match !== null);
     return { matches, error: null };
   } catch (error) {
