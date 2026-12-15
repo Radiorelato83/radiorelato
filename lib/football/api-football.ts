@@ -23,7 +23,7 @@ type ApiFixture = {
 
 const LIVE_STATUSES = new Set(["1H", "HT", "2H", "ET", "BT", "P", "LIVE"]);
 const FINISHED_STATUSES = new Set(["FT", "AET", "PEN"]);
-const AFRICAN_COUNTRIES = ["Angola", "South Africa", "Zimbabwe", "Ghana"];
+
 
 function luandaDate(offsetDays = 0) {
   const now = new Date();
@@ -85,21 +85,18 @@ export async function getFootballCenterData() {
   }
 
   const [live, yesterday, today, tomorrow] = await Promise.all([
-    request("live=all", 3600),
+    request("live=all", 300),
     request(`date=${luandaDate(-1)}&timezone=Africa%2FLuanda`, 21600),
     request(`date=${luandaDate(0)}&timezone=Africa%2FLuanda`, 21600),
     request(`date=${luandaDate(1)}&timezone=Africa%2FLuanda`, 21600),
   ]);
 
-  const international = (match: FootballMatch) =>
-    !AFRICAN_COUNTRIES.includes(match.country) || match.country !== "Angola";
-
   return {
     configured: true,
-    live: live.filter(international),
-    today: today.filter(international),
-    tomorrow: tomorrow.filter(international),
-    yesterday: yesterday.filter(international).filter((match) => FINISHED_STATUSES.has(match.status)),
+    live,
+    today,
+    tomorrow,
+    yesterday: yesterday.filter((match) => FINISHED_STATUSES.has(match.status)),
   };
 }
 
