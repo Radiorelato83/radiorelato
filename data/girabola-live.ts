@@ -122,6 +122,77 @@ function isValidMatch(match: ApiMatch): boolean {
   );
 }
 
+function normalizeTeamKey(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+function includeConfirmedRound15Result(matches: ApiMatch[]): ApiMatch[] {
+  const isAugusto = (name: string) =>
+    normalizeTeamKey(name).includes("agosto");
+  const isBravos = (name: string) =>
+    normalizeTeamKey(name).includes("bravos");
+
+  const existingIndex = matches.findIndex(
+    (match) =>
+      match.round === 15 &&
+      ((isAugusto(match.homeTeam) && isBravos(match.awayTeam)) ||
+        (isBravos(match.homeTeam) && isAugusto(match.awayTeam))),
+  );
+
+  if (existingIndex >= 0) {
+    return matches.map((match, index) => {
+      if (index !== existingIndex) return match;
+
+      const augustoIsHome = isAugusto(match.homeTeam);
+      return {
+        ...match,
+        status: "finished",
+        homeScore: augustoIsHome ? 2 : 0,
+        awayScore: augustoIsHome ? 0 : 2,
+      };
+    });
+  }
+
+  const augustoTeam = matches.find(
+    (match) => isAugusto(match.homeTeam) || isAugusto(match.awayTeam),
+  );
+  const bravosTeam = matches.find(
+    (match) => isBravos(match.homeTeam) || isBravos(match.awayTeam),
+  );
+
+  const augustoId = augustoTeam
+    ? isAugusto(augustoTeam.homeTeam)
+      ? augustoTeam.homeTeamId
+      : augustoTeam.awayTeamId
+    : "confirmed-1-agosto";
+  const bravosId = bravosTeam
+    ? isBravos(bravosTeam.homeTeam)
+      ? bravosTeam.homeTeamId
+      : bravosTeam.awayTeamId
+    : "confirmed-bravos-maquis";
+
+  return [
+    ...matches,
+    {
+      id: "girabola-2026-27-round-15-1-agosto-bravos",
+      round: 15,
+      homeTeamId: augustoId,
+      awayTeamId: bravosId,
+      homeTeam: "1º de Agosto",
+      awayTeam: "Bravos do Maquis",
+      homeScore: 2,
+      awayScore: 0,
+      date: "2026-12-15T00:00:00+01:00",
+      stadium: null,
+      status: "finished",
+    },
+  ];
+}
+
 export async function getGirabolaLiveData(
   _fallback: FallbackData,
 ): Promise<FallbackData> {
@@ -149,7 +220,8 @@ export async function getGirabolaLiveData(
       );
     }
 
-    const matches = payload.matches.filter(isValidMatch);
+    const apiMatches = payload.matches.filter(isValidMatch);
+    const matches = includeConfirmedRound15Result(apiMatches);
 
     if (matches.length === 0) {
       throw new Error(
@@ -291,7 +363,13 @@ export async function getGirabolaLiveData(
         : undefined;
 
     const resultsRound =
-      activeRound === undefined ? null : activeRound - 1;
+      activeRound === undefined
+        ? null
+        : (matchesByRound.get(activeRound) ?? []).some(
+              (match) => normalizeStatus(match.status) === "finished",
+            )
+          ? activeRound
+          : activeRound - 1;
 
     const recentResults =
       resultsRound === null
@@ -333,7 +411,10 @@ export async function getGirabolaLiveData(
               home: repairText(match.homeTeam),
               away: repairText(match.awayTeam),
               date: formatDate(match.date),
-              time: formatTime(match.date),
+              time:
+                normalizeStatus(match.status) === "finished"
+                  ? "Finalizado"
+                  : formatTime(match.date),
               venue: repairText(
                 match.stadium || "Estádio por confirmar",
               ),
