@@ -46,8 +46,8 @@ function MatchCard({ match, live = false }: { match: FootballMatch; live?: boole
 }
 export default function FootballCenter({ data }: Props) {
   const [region, setRegion] = useState<"international" | "africa">("international");
-  const [period, setPeriod] = useState<"live" | "today" | "tomorrow" | "yesterday">("live");
-  const all = period === "live" ? data.live : data[period];
+  const [period, setPeriod] = useState<"yesterday" | "today" | "tomorrow">("yesterday");
+  const all = data[period];
   const matches = all.filter((match) => region === "africa" ? AFRICA.includes(match.country) : !AFRICA.includes(match.country));
   return <main className="min-h-screen bg-slate-50 pb-16">
     <section className="w-full bg-blue-950"><div className="relative flex aspect-[16/5] min-h-[145px] w-full items-center justify-center overflow-hidden bg-blue-950 sm:min-h-[190px]">
@@ -60,7 +60,7 @@ export default function FootballCenter({ data }: Props) {
         <button onClick={() => setRegion("africa")} className={`rounded-full px-5 py-2.5 text-sm font-bold ${region === "africa" ? "bg-blue-950 text-white" : "border border-slate-300 bg-white text-slate-700"}`}>Futebol africano</button>
       </div>
       <div className="mb-6 flex flex-wrap gap-2 border-b border-slate-200 pb-4">
-        {([["live", "Em directo"], ["today", "Hoje"], ["tomorrow", "Amanhã"], ["yesterday", "Resultados de ontem"]] as const).map(([key, label]) =>
+        {([["yesterday", "Resultados de ontem"], ["today", "Jogos de hoje"], ["tomorrow", "Próximos jogos"]] as const).map(([key, label]) =>
           <button key={key} onClick={() => setPeriod(key)} className={`rounded-lg px-4 py-2 text-sm font-bold ${period === key ? "bg-red-600 text-white" : "bg-white text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}
       </div>
       {!data.configured ? <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm leading-6 text-amber-950">
@@ -69,9 +69,9 @@ export default function FootballCenter({ data }: Props) {
         <h2 className="text-lg font-black text-blue-950">{data.error ? "Falha ao consultar os jogos" : "Não há jogos nesta selecção"}</h2>
         <p className="mt-2 text-sm text-slate-500">{data.error ?? "A fonte não devolveu jogos para este período e região. A página não apresenta resultados inventados."}</p>
         {data.diagnostic && <p className="mt-2 text-xs text-slate-500">{data.diagnostic}</p>}
-        <p className="mt-3 text-xs text-slate-400">Período: {period === "live" ? "Em directo" : period === "today" ? "Hoje" : period === "tomorrow" ? "Amanhã" : "Resultados de ontem"} · Região: {region === "africa" ? "África" : "Internacional"}</p>
+        <p className="mt-3 text-xs text-slate-400">Período: {period === "today" ? "Jogos de hoje" : period === "tomorrow" ? "Próximos jogos" : "Resultados de ontem"} · Região: {region === "africa" ? "África" : "Internacional"}</p>
       </div> : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{matches.map((match) => <MatchCard key={match.id} match={match} live={period === "live"} />)}</div>}
-      <p className="mt-8 text-xs text-slate-500">Dados fornecidos pela API-Football. A actualização depende da cobertura da competição e da cache de consulta.</p>
+      <p className="mt-8 text-xs text-slate-500">Informação desportiva para consulta. Os resultados são actualizados periodicamente, conforme a disponibilidade da fonte e a cobertura de cada competição. Esta página não disponibiliza odds, prognósticos ou recomendações de apostas.</p>
     </div>
   </main>;
 }
