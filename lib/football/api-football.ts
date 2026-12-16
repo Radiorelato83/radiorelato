@@ -112,6 +112,14 @@ async function requestMatches(): Promise<ApiResult> {
       return { matches: [], error: "A Football-Data.org devolveu uma resposta inesperada." };
     }
 
+    console.info("Football-Data.org diagnóstico", {
+      dateFrom,
+      dateTo,
+      totalRecebido: payload.matches.length,
+      filtros: payload.filters ?? null,
+      resumo: payload.resultSet ?? null,
+    });
+
     const matches = payload.matches
       .map(normalize)
       .filter((match: FootballMatch | null): match is FootballMatch => match !== null);
