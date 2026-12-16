@@ -28,7 +28,7 @@ type ApiMatch = {
     halfTime?: { home?: number | null; away?: number | null };
   };
 };
-type ApiResult = { matches: FootballMatch[]; error: string | null };
+type ApiResult = { matches: FootballMatch[]; error: string | null; diagnostic: string | null };
 const LIVE_STATUSES = new Set(["IN_PLAY", "PAUSED", "SUSPENDED"]);
 const FINISHED_STATUSES = new Set(["FINISHED"]);
 
@@ -77,7 +77,7 @@ function normalize(item: ApiMatch): FootballMatch | null {
 async function requestMatches(): Promise<ApiResult> {
   const token = process.env.FOOTBALL_DATA_TOKEN?.trim();
   if (!token) {
-    return { matches: [], error: "A variável FOOTBALL_DATA_TOKEN não está configurada no ambiente de produção." };
+    return { matches: [], error: "A variável FOOTBALL_DATA_TOKEN não está configurada no ambiente de produção.", diagnostic: null };
   }
 
   const dateFrom = luandaDate(-1);
@@ -95,24 +95,24 @@ async function requestMatches(): Promise<ApiResult> {
       const detail = await response.text();
       console.error("Football-Data.org HTTP", response.status, detail.slice(0, 500));
       if (response.status === 401) {
-        return { matches: [], error: "A Football-Data.org não reconheceu o token. Confirme se foi copiado correctamente." };
+        return { matches: [], error: "A Football-Data.org não reconheceu o token. Confirme se foi copiado correctamente.", diagnostic: null };
       }
       if (response.status === 403) {
-        return { matches: [], error: "A Football-Data.org recusou este acesso. Verifique se a competição ou o recurso está incluído no seu plano." };
+        return { matches: [], error: "A Football-Data.org recusou este acesso. Verifique se a competição ou o recurso está incluído no seu plano.", diagnostic: null };
       }
       if (response.status === 429) {
-        return { matches: [], error: "O limite de consultas da Football-Data.org foi atingido. Aguarde antes de tentar novamente." };
+        return { matches: [], error: "O limite de consultas da Football-Data.org foi atingido. Aguarde antes de tentar novamente.", diagnostic: null };
       }
-      return { matches: [], error: `A Football-Data.org respondeu com erro HTTP ${response.status}.` };
+      return { matches: [], error: `A Football-Data.org respondeu com erro HTTP ${response.status}.`, diagnostic: null };
     }
 
     const payload = await response.json();
     if (!Array.isArray(payload?.matches)) {
       console.error("Football-Data.org respondeu num formato inesperado:", payload);
-      return { matches: [], error: "A Football-Data.org devolveu uma resposta inesperada." };
+      return { matches: [], error: "A Football-Data.org devolveu uma resposta inesperada.", diagnostic: null };
     }
 
-    console.info("Football-Data.org diagnóstico", {
+    console.error("Football-Data.org diagnóstico", {
       dateFrom,
       dateTo,
       totalRecebido: payload.matches.length,
@@ -123,10 +123,10 @@ async function requestMatches(): Promise<ApiResult> {
     const matches = payload.matches
       .map(normalize)
       .filter((match: FootballMatch | null): match is FootballMatch => match !== null);
-    return { matches, error: null };
+    return { matches, error: null, diagnostic: `A fonte devolveu ${payload.matches.length} jogos; ${matches.length} foram reconhecidos pelo portal. Intervalo consultado: ${dateFrom} a ${dateTo}.` };
   } catch (error) {
     console.error("Falha de ligação à Football-Data.org:", error);
-    return { matches: [], error: "Não foi possível estabelecer ligação à Football-Data.org. Tente novamente mais tarde." };
+    return { matches: [], error: "Não foi possível estabelecer ligação à Football-Data.org. Tente novamente mais tarde.", diagnostic: null };
   }
 }
 
@@ -135,13 +135,14 @@ export async function getFootballCenterData() {
     return {
       configured: false,
       error: "A variável FOOTBALL_DATA_TOKEN não está configurada no ambiente de produção.",
+      diagnostic: null,
       live: [], today: [], tomorrow: [], yesterday: [],
     };
   }
 
   const result = await requestMatches();
   if (result.error) {
-    return { configured: true, error: result.error, live: [], today: [], tomorrow: [], yesterday: [] };
+    return { configured: true, error: result.error, diagnostic: result.diagnostic, live: [], today: [], tomorrow: [], yesterday: [] };
   }
 
   const yesterdayDate = luandaDate(-1);
@@ -152,6 +153,7 @@ export async function getFootballCenterData() {
   return {
     configured: true,
     error: null,
+    diagnostic: result.diagnostic,
     live: matches.filter((match) => LIVE_STATUSES.has(
       match.status === "HT" ? "PAUSED" : match.status === "FT" ? "FINISHED" : match.status === "LIVE" ? "IN_PLAY" : match.status,
     ) && localMatchDate(match.date) === todayDate),
