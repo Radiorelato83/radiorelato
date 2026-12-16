@@ -96,7 +96,7 @@ async function requestMatches(): Promise<ApiResult> {
     url.searchParams.set("competitions", AVAILABLE_COMPETITIONS.join(","));
     const response = await fetch(url.toString(), {
       headers: { "X-Auth-Token": token, Accept: "application/json" },
-      next: { revalidate: 180 },
+      next: { revalidate: 10800 },
     });
 
     if (!response.ok) {
