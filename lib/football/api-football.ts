@@ -1,98 +1,157 @@
-const API_BASE = "https://v3.football.api-sports.io";
+const API_BASE = "https://api.football-data.org/v4";
 
 export type FootballMatch = {
-  id: number; date: string; timestamp: number; status: string; elapsed: number | null;
-  league: string; country: string;
+  id: number;
+  date: string;
+  timestamp: number;
+  status: string;
+  elapsed: number | null;
+  league: string;
+  country: string;
   home: { name: string; logo: string | null };
   away: { name: string; logo: string | null };
-  homeScore: number | null; awayScore: number | null;
+  homeScore: number | null;
+  awayScore: number | null;
 };
-type ApiFixture = {
-  fixture?: { id?: number; date?: string; timestamp?: number; status?: { short?: string; elapsed?: number | null } };
-  league?: { name?: string; country?: string };
-  teams?: { home?: { name?: string; logo?: string | null }; away?: { name?: string; logo?: string | null } };
-  goals?: { home?: number | null; away?: number | null };
+
+type ApiMatch = {
+  id?: number;
+  utcDate?: string;
+  status?: string;
+  minute?: number | null;
+  area?: { name?: string };
+  competition?: { name?: string };
+  homeTeam?: { name?: string; crest?: string | null };
+  awayTeam?: { name?: string; crest?: string | null };
+  score?: {
+    fullTime?: { home?: number | null; away?: number | null };
+    halfTime?: { home?: number | null; away?: number | null };
+  };
 };
 type ApiResult = { matches: FootballMatch[]; error: string | null };
-const LIVE_STATUSES = new Set(["1H", "HT", "2H", "ET", "BT", "P", "LIVE"]);
-const FINISHED_STATUSES = new Set(["FT", "AET", "PEN"]);
+const LIVE_STATUSES = new Set(["IN_PLAY", "PAUSED", "SUSPENDED"]);
+const FINISHED_STATUSES = new Set(["FINISHED"]);
 
 function luandaDate(offsetDays = 0) {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Luanda", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Luanda", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(new Date());
   const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return new Date(Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day) + offsetDays)).toISOString().slice(0, 10);
+  return new Date(Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day) + offsetDays))
+    .toISOString().slice(0, 10);
 }
-function normalize(item: ApiFixture): FootballMatch | null {
-  const fixture = item.fixture, home = item.teams?.home, away = item.teams?.away;
-  if (!fixture?.id || !fixture.date || !home?.name || !away?.name) return null;
+
+function localMatchDate(value: string) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Luanda", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(new Date(value));
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function normalize(item: ApiMatch): FootballMatch | null {
+  const home = item.homeTeam;
+  const away = item.awayTeam;
+  if (!item.id || !item.utcDate || !home?.name || !away?.name) return null;
+
+  const status = item.status ?? "SCHEDULED";
+  const score = item.score?.fullTime ?? item.score?.halfTime;
   return {
-    id: fixture.id, date: fixture.date,
-    timestamp: fixture.timestamp ?? Math.floor(new Date(fixture.date).getTime() / 1000),
-    status: fixture.status?.short ?? "NS", elapsed: fixture.status?.elapsed ?? null,
-    league: item.league?.name ?? "Competição", country: item.league?.country ?? "",
-    home: { name: home.name, logo: home.logo ?? null }, away: { name: away.name, logo: away.logo ?? null },
-    homeScore: item.goals?.home ?? null, awayScore: item.goals?.away ?? null,
+    id: item.id,
+    date: item.utcDate,
+    timestamp: Math.floor(new Date(item.utcDate).getTime() / 1000),
+    status: status === "FINISHED" ? "FT"
+      : status === "PAUSED" ? "HT"
+      : LIVE_STATUSES.has(status) ? "LIVE"
+      : "NS",
+    elapsed: item.minute ?? null,
+    league: item.competition?.name ?? "Competição",
+    country: item.area?.name ?? "",
+    home: { name: home.name, logo: home.crest ?? null },
+    away: { name: away.name, logo: away.crest ?? null },
+    homeScore: score?.home ?? null,
+    awayScore: score?.away ?? null,
   };
 }
-async function request(params: string, revalidate: number): Promise<ApiResult> {
-  const key = process.env.API_FOOTBALL_KEY?.trim();
-  if (!key) return { matches: [], error: "A variável API_FOOTBALL_KEY está ausente ou vazia no ambiente de produção." };
+
+async function requestMatches(): Promise<ApiResult> {
+  const token = process.env.FOOTBALL_DATA_TOKEN?.trim();
+  if (!token) {
+    return { matches: [], error: "A variável FOOTBALL_DATA_TOKEN não está configurada no ambiente de produção." };
+  }
+
+  const dateFrom = luandaDate(-1);
+  const dateTo = luandaDate(1);
   try {
-    const response = await fetch(`${API_BASE}/fixtures?${params}`, {
-      headers: { "x-apisports-key": key, Accept: "application/json" },
-      next: { revalidate },
+    const url = new URL(`${API_BASE}/matches`);
+    url.searchParams.set("dateFrom", dateFrom);
+    url.searchParams.set("dateTo", dateTo);
+    const response = await fetch(url.toString(), {
+      headers: { "X-Auth-Token": token, Accept: "application/json" },
+      next: { revalidate: 180 },
     });
+
     if (!response.ok) {
       const detail = await response.text();
-      console.error("API-Football HTTP", response.status, detail);
-      if (response.status === 401 || response.status === 403) return { matches: [], error: "A API-Football recusou a chave. Confirme se a credencial está correcta e activa." };
-      if (response.status === 429) return { matches: [], error: "O limite de consultas da API-Football foi atingido. Aguarde a renovação do limite." };
-      return { matches: [], error: `A API-Football respondeu com erro HTTP ${response.status}.` };
+      console.error("Football-Data.org HTTP", response.status, detail.slice(0, 500));
+      if (response.status === 401) {
+        return { matches: [], error: "A Football-Data.org não reconheceu o token. Confirme se foi copiado correctamente." };
+      }
+      if (response.status === 403) {
+        return { matches: [], error: "A Football-Data.org recusou este acesso. Verifique se a competição ou o recurso está incluído no seu plano." };
+      }
+      if (response.status === 429) {
+        return { matches: [], error: "O limite de consultas da Football-Data.org foi atingido. Aguarde antes de tentar novamente." };
+      }
+      return { matches: [], error: `A Football-Data.org respondeu com erro HTTP ${response.status}.` };
     }
+
     const payload = await response.json();
-    const apiErrors = payload?.errors;
-    const hasApiErrors = Array.isArray(apiErrors)
-      ? apiErrors.length > 0
-      : apiErrors && typeof apiErrors === "object"
-        ? Object.keys(apiErrors).length > 0
-        : typeof apiErrors === "string"
-          ? apiErrors.trim().length > 0
-          : Boolean(apiErrors);
-    if (hasApiErrors) {
-      console.error("API-Football devolveu erros:", apiErrors);
-      return { matches: [], error: "A API-Football devolveu um erro: " + JSON.stringify(apiErrors).slice(0, 350) };
+    if (!Array.isArray(payload?.matches)) {
+      console.error("Football-Data.org respondeu num formato inesperado:", payload);
+      return { matches: [], error: "A Football-Data.org devolveu uma resposta inesperada." };
     }
-    if (!Array.isArray(payload?.response)) {
-      console.error("API-Football devolveu uma resposta inesperada:", payload);
-      return { matches: [], error: "A API-Football respondeu num formato inesperado. Verifique a chave e o plano de acesso." };
-    }
-    const matches = payload.response
-      .map(normalize).filter((match: FootballMatch | null): match is FootballMatch => match !== null);
+
+    const matches = payload.matches
+      .map(normalize)
+      .filter((match: FootballMatch | null): match is FootballMatch => match !== null);
     return { matches, error: null };
   } catch (error) {
-    console.error("Falha de ligação à API-Football:", error);
-    return { matches: [], error: "Não foi possível estabelecer ligação à API-Football. Verifique a rede e tente novamente." };
+    console.error("Falha de ligação à Football-Data.org:", error);
+    return { matches: [], error: "Não foi possível estabelecer ligação à Football-Data.org. Tente novamente mais tarde." };
   }
 }
+
 export async function getFootballCenterData() {
-  if (!process.env.API_FOOTBALL_KEY?.trim()) {
-    return { configured: false, error: "A variável API_FOOTBALL_KEY está ausente ou vazia no ambiente de produção.", live: [], today: [], tomorrow: [], yesterday: [] };
+  if (!process.env.FOOTBALL_DATA_TOKEN?.trim()) {
+    return {
+      configured: false,
+      error: "A variável FOOTBALL_DATA_TOKEN não está configurada no ambiente de produção.",
+      live: [], today: [], tomorrow: [], yesterday: [],
+    };
   }
-  const [live, yesterday, today, tomorrow] = await Promise.all([
-    request("live=all", 60),
-    request(`date=${luandaDate(-1)}&timezone=Africa%2FLuanda`, 300),
-    request(`date=${luandaDate(0)}&timezone=Africa%2FLuanda`, 300),
-    request(`date=${luandaDate(1)}&timezone=Africa%2FLuanda`, 300),
-  ]);
-  const errors = [live, yesterday, today, tomorrow].map((result) => result.error).filter(Boolean);
+
+  const result = await requestMatches();
+  if (result.error) {
+    return { configured: true, error: result.error, live: [], today: [], tomorrow: [], yesterday: [] };
+  }
+
+  const yesterdayDate = luandaDate(-1);
+  const todayDate = luandaDate(0);
+  const tomorrowDate = luandaDate(1);
+  const matches = result.matches;
+
   return {
     configured: true,
-    error: errors.length ? [...new Set(errors)].join(" ") : null,
-    live: live.matches,
-    today: today.matches,
-    tomorrow: tomorrow.matches,
-    yesterday: yesterday.matches.filter((match) => FINISHED_STATUSES.has(match.status)),
+    error: null,
+    live: matches.filter((match) => LIVE_STATUSES.has(
+      match.status === "HT" ? "PAUSED" : match.status === "FT" ? "FINISHED" : match.status === "LIVE" ? "IN_PLAY" : match.status,
+    ) && localMatchDate(match.date) === todayDate),
+    today: matches.filter((match) => localMatchDate(match.date) === todayDate),
+    tomorrow: matches.filter((match) => localMatchDate(match.date) === tomorrowDate),
+    yesterday: matches.filter((match) => localMatchDate(match.date) === yesterdayDate && FINISHED_STATUSES.has("FINISHED") && match.status === "FT"),
   };
 }
-export const isLiveMatch = (match: FootballMatch) => LIVE_STATUSES.has(match.status);
-export const isFinishedMatch = (match: FootballMatch) => FINISHED_STATUSES.has(match.status);
+
+export const isLiveMatch = (match: FootballMatch) => ["LIVE", "HT", "P"].includes(match.status);
+export const isFinishedMatch = (match: FootballMatch) => match.status === "FT";
