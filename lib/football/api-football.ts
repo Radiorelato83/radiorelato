@@ -1,4 +1,5 @@
 const API_BASE = "https://api.football-data.org/v4";
+const AVAILABLE_COMPETITIONS = ["BSA", "ELC", "PL", "CL", "EC", "FL1", "BL1", "SA", "DED", "PPL", "CLI", "PD", "WC"];
 
 export type FootballMatch = {
   id: number;
@@ -92,6 +93,7 @@ async function requestMatches(): Promise<ApiResult> {
     const url = new URL(`${API_BASE}/matches`);
     url.searchParams.set("dateFrom", dateFrom);
     url.searchParams.set("dateTo", dateTo);
+    url.searchParams.set("competitions", AVAILABLE_COMPETITIONS.join(","));
     const response = await fetch(url.toString(), {
       headers: { "X-Auth-Token": token, Accept: "application/json" },
       next: { revalidate: 180 },
