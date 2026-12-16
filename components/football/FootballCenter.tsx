@@ -8,6 +8,7 @@ type Props = {
   data: {
     configured: boolean;
     error: string | null;
+    diagnostic?: string | null;
     live: FootballMatch[];
     today: FootballMatch[];
     tomorrow: FootballMatch[];
@@ -67,6 +68,7 @@ export default function FootballCenter({ data }: Props) {
       </div> : matches.length === 0 ? <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center">
         <h2 className="text-lg font-black text-blue-950">{data.error ? "Falha ao consultar os jogos" : "Não há jogos nesta selecção"}</h2>
         <p className="mt-2 text-sm text-slate-500">{data.error ?? "A fonte não devolveu jogos para este período e região. A página não apresenta resultados inventados."}</p>
+        {data.diagnostic && <p className="mt-2 text-xs text-slate-500">{data.diagnostic}</p>}
         <p className="mt-3 text-xs text-slate-400">Período: {period === "live" ? "Em directo" : period === "today" ? "Hoje" : period === "tomorrow" ? "Amanhã" : "Resultados de ontem"} · Região: {region === "africa" ? "África" : "Internacional"}</p>
       </div> : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{matches.map((match) => <MatchCard key={match.id} match={match} live={period === "live"} />)}</div>}
       <p className="mt-8 text-xs text-slate-500">Dados fornecidos pela API-Football. A actualização depende da cobertura da competição e da cache de consulta.</p>
