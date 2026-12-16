@@ -28,6 +28,12 @@ type ApiMatch = {
     halfTime?: { home?: number | null; away?: number | null };
   };
 };
+type ApiCompetition = {
+  name?: string;
+  code?: string | null;
+  plan?: string;
+  area?: { name?: string };
+};
 type ApiResult = { matches: FootballMatch[]; error: string | null; diagnostic: string | null };
 const LIVE_STATUSES = new Set(["IN_PLAY", "PAUSED", "SUSPENDED"]);
 const FINISHED_STATUSES = new Set(["FINISHED"]);
@@ -123,7 +129,34 @@ async function requestMatches(): Promise<ApiResult> {
     const matches = payload.matches
       .map(normalize)
       .filter((match: FootballMatch | null): match is FootballMatch => match !== null);
-    return { matches, error: null, diagnostic: `A fonte devolveu ${payload.matches.length} jogos; ${matches.length} foram reconhecidos pelo portal. Intervalo consultado: ${dateFrom} a ${dateTo}.` };
+
+    let competitionDiagnostic = "Lista de competições disponíveis não consultada.";
+    if (payload.matches.length === 0) {
+      try {
+        const competitionsResponse = await fetch(`${API_BASE}/competitions`, {
+          headers: { "X-Auth-Token": token, Accept: "application/json" },
+          next: { revalidate: 900 },
+        });
+        if (competitionsResponse.ok) {
+          const competitionsPayload = await competitionsResponse.json();
+          const competitions: ApiCompetition[] = Array.isArray(competitionsPayload?.competitions)
+            ? competitionsPayload.competitions : [];
+          competitionDiagnostic = competitions.length
+            ? `Competições acessíveis (${competitions.length}): ${competitions.map((competition) =>
+                `${competition.name ?? "Sem nome"} [${competition.code ?? "sem código"}; ${competition.area?.name ?? "área desconhecida"}; ${competition.plan ?? "plano não indicado"}]`
+              ).join(" | ")}.`
+            : "A lista de competições acessíveis também veio vazia ou num formato inesperado.";
+        } else {
+          competitionDiagnostic = `Não foi possível consultar a lista de competições (HTTP ${competitionsResponse.status}).`;
+        }
+      } catch {
+        competitionDiagnostic = "Falha ao consultar a lista de competições disponíveis.";
+      }
+    }
+
+    const diagnostic = `A fonte devolveu ${payload.matches.length} jogos; ${matches.length} foram reconhecidos pelo portal. Intervalo consultado: ${dateFrom} a ${dateTo}. ${competitionDiagnostic}`;
+    console.error("Football-Data.org diagnóstico de competições", competitionDiagnostic);
+    return { matches, error: null, diagnostic };
   } catch (error) {
     console.error("Falha de ligação à Football-Data.org:", error);
     return { matches: [], error: "Não foi possível estabelecer ligação à Football-Data.org. Tente novamente mais tarde.", diagnostic: null };
