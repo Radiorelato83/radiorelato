@@ -26,14 +26,12 @@ function Team({ team }: { team: FootballMatch["home"] }) {
     <span className="line-clamp-2 text-xs font-bold text-slate-800">{team.name}</span>
   </div>;
 }
-function MatchCard({ match, live = false }: { match: FootballMatch; live?: boolean }) {
+function MatchCard({ match }: { match: FootballMatch }) {
   const finished = ["FT", "AET", "PEN"].includes(match.status);
   return <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
     <div className="mb-3 flex items-center justify-between gap-2">
       <span className="min-w-0 truncate text-[11px] font-bold uppercase tracking-wide text-slate-500">{match.country} · {match.league}</span>
-      {live ? <span className="shrink-0 rounded-full bg-red-600 px-2 py-1 text-[10px] font-black text-white">{match.status === "HT" ? "INTERVALO" : match.elapsed != null ? `AO VIVO · ${match.elapsed}'` : "AO VIVO"}</span> :
-        finished ? <span className="shrink-0 text-[10px] font-bold text-slate-500">FINALIZADO</span> :
-          <span className="shrink-0 text-xs font-bold text-blue-900">{matchTime(match.date)}</span>}
+      {finished ? <span className="shrink-0 text-[10px] font-bold text-slate-500">FINALIZADO</span> : <span className="shrink-0 text-xs font-bold text-blue-900">{matchTime(match.date)}</span>}
     </div>
     <div className="flex items-center gap-3">
       <Team team={match.home} />
@@ -70,7 +68,7 @@ export default function FootballCenter({ data }: Props) {
         <p className="mt-2 text-sm text-slate-500">{data.error ?? "A fonte não devolveu jogos para este período e região. A página não apresenta resultados inventados."}</p>
         {data.diagnostic && <p className="mt-2 text-xs text-slate-500">{data.diagnostic}</p>}
         <p className="mt-3 text-xs text-slate-400">Período: {period === "today" ? "Jogos de hoje" : period === "tomorrow" ? "Próximos jogos" : "Resultados de ontem"} · Região: {region === "africa" ? "África" : "Internacional"}</p>
-      </div> : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{matches.map((match) => <MatchCard key={match.id} match={match} live={period === "live"} />)}</div>}
+      </div> : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{matches.map((match) => <MatchCard key={match.id} match={match} />)}</div>}
       <p className="mt-8 text-xs text-slate-500">Informação desportiva para consulta. Os resultados são actualizados periodicamente, conforme a disponibilidade da fonte e a cobertura de cada competição. Esta página não disponibiliza odds, prognósticos ou recomendações de apostas.</p>
     </div>
   </main>;
