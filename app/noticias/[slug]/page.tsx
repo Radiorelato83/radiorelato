@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ShareButtons from "@/components/news/ShareButtons";
+import ArticleViewTracker from "@/components/analytics/ArticleViewTracker";
 import {
   formatArticleDate,
   getPublishedArticleBySlug,
@@ -92,6 +93,7 @@ export default async function Page({
 
   return (
     <main className="min-h-screen bg-[#f4f7fb]">
+      <ArticleViewTracker articleId={article.id} categoryId={article.category?.id ?? null} />
       <div className="mx-auto w-full max-w-5xl px-4 py-10 md:px-6 md:py-14">
         <Link
           href="/noticias"
