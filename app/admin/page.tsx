@@ -96,6 +96,12 @@ export default async function AdminPage() {
 
           <div className="mt-5 flex flex-wrap gap-3">
             <Link
+              href="/admin/estatisticas"
+              className="rounded-lg border border-slate-300 px-4 py-3 font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Estatísticas do portal
+            </Link>
+            <Link
               href="/admin/artigos"
               className="rounded-lg bg-blue-950 px-4 py-3 font-semibold text-white hover:bg-blue-900"
             >
