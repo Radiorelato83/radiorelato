@@ -129,6 +129,9 @@ export default function EditTransmissionBannerForm({
         imageUrl = data.publicUrl;
       }
 
+      // O ficheiro já foi carregado directamente para o Supabase Storage.
+      // Não enviar o objecto File na Server Action: pode ultrapassar o limite de 1 MB.
+      formData.delete("image");
       formData.set("image_url", imageUrl);
 
       await updateTransmissionBanner(formData);
