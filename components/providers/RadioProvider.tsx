@@ -20,6 +20,8 @@ export type LiveTransmission = {
   away_team: string;
   competition: string | null;
   match_date: string | null;
+  transmission_start_at: string;
+  transmission_end_at: string;
 };
 
 type RadioContextType = {
@@ -48,16 +50,10 @@ export function RadioProvider({
     const supabase = createClient();
 
     async function syncTransmission() {
-      const { data, error } = await supabase
-        .from("transmission_banners")
-        .select(
-          "id, title, home_team, away_team, competition, match_date"
-        )
-        .eq("is_active", true)
-        .eq("is_live", true)
-        .order("display_order", { ascending: true })
-        .limit(1)
-        .maybeSingle();
+      const { data, error } = await supabase.from("transmission_banners")
+        .select("id, title, home_team, away_team, competition, match_date, transmission_start_at, transmission_end_at, display_order")
+        .eq("is_active", true).not("transmission_start_at", "is", null)
+        .not("transmission_end_at", "is", null).order("display_order", { ascending: true });
 
       if (error) {
         console.error(
@@ -67,10 +63,13 @@ export function RadioProvider({
         return;
       }
 
-      setLiveTransmission(data ?? null);
+      const now = Date.now();
+      const active = (data ?? []).find((item) => new Date(item.transmission_start_at).getTime() <= now && new Date(item.transmission_end_at).getTime() > now);
+      setLiveTransmission(active ?? null);
     }
 
     void syncTransmission();
+    const timer = window.setInterval(() => void syncTransmission(), 15000);
 
     const channel = supabase
       .channel("radio-transmission-changes")
@@ -88,6 +87,7 @@ export function RadioProvider({
       .subscribe();
 
     return () => {
+      window.clearInterval(timer);
       void supabase.removeChannel(channel);
     };
   }, []);
