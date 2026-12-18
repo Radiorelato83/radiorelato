@@ -14,6 +14,7 @@ export type EditorialArticle = {
   content: string;
   image_url: string | null;
   audio_url: string | null;
+  author_name: string | null;
   status: string;
   published_at: string | null;
   is_featured: boolean;
@@ -23,7 +24,7 @@ export type EditorialArticle = {
 };
 
 const selectFields =
-  "id,title,slug,excerpt,content,image_url,audio_url,status,published_at,is_featured,hero_order,display_order,category:categories(id,name,slug,description)";
+  "id,title,slug,excerpt,content,image_url,audio_url,author_name,status,published_at,is_featured,hero_order,display_order,category:categories(id,name,slug,description)";
 
 function getSupabaseConfig() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
