@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { programs, defaultProgram } from "@/data/programs";
+import { createClient } from "@/lib/supabase/client";
 import { useRadio } from "@/components/providers/RadioProvider";
 
 type CurrentProgram = {
@@ -12,6 +13,12 @@ type CurrentProgram = {
   type?: string;
   start?: string;
   end?: string;
+};
+
+type ScheduledBanner = {
+  id: string; title: string; home_team: string; away_team: string;
+  competition: string | null; image_url: string;
+  transmission_start_at: string; transmission_end_at: string;
 };
 
 type SlidePosition = {
@@ -79,6 +86,10 @@ export default function RadioPanel() {
     useState<CurrentProgram>(() => getCurrentProgram());
 
   const [showProgramInfo, setShowProgramInfo] = useState(false);
+  const [scheduledBanner, setScheduledBanner] = useState<ScheduledBanner | null>(null);
+  const [clock, setClock] = useState(() => Date.now());
+  const bannerIsLive = Boolean(scheduledBanner && clock >= new Date(scheduledBanner.transmission_start_at).getTime() && clock < new Date(scheduledBanner.transmission_end_at).getTime());
+  const bannerIsUpcoming = Boolean(scheduledBanner && clock < new Date(scheduledBanner.transmission_start_at).getTime());
   const [slidePosition, setSlidePosition] =
     useState<SlidePosition | null>(null);
 
@@ -133,6 +144,22 @@ export default function RadioPanel() {
   }, []);
 
   useEffect(() => {
+    const supabase = createClient();
+    async function refreshScheduledBanner() {
+      const { data, error } = await supabase.from("transmission_banners")
+        .select("id, title, home_team, away_team, competition, image_url, transmission_start_at, transmission_end_at")
+        .eq("is_active", true).not("transmission_start_at", "is", null)
+        .not("transmission_end_at", "is", null).order("transmission_start_at", { ascending: true });
+      if (!error && data) {
+        const now = Date.now();
+        setScheduledBanner((data as ScheduledBanner[]).find((item) => new Date(item.transmission_end_at).getTime() > now) ?? null);
+      }
+    }
+    void refreshScheduledBanner();
+    const refreshTimer = window.setInterval(() => void refreshScheduledBanner(), 30000);
+    const clockTimer = window.setInterval(() => setClock(Date.now()), 1000);
+    const channel = supabase.channel("radio-scheduled-banner")
+      .on("postgres_changes", { event: "*", schema: "public", table: "transmission_banners" }, () => void refreshScheduledBanner()).subscribe();
     const programTimer = window.setInterval(() => {
       setCurrentProgram(getCurrentProgram());
     }, 30000);
@@ -144,6 +171,9 @@ export default function RadioPanel() {
     return () => {
       window.clearInterval(programTimer);
       window.clearInterval(infoTimer);
+      window.clearInterval(refreshTimer);
+      window.clearInterval(clockTimer);
+      void supabase.removeChannel(channel);
     };
   }, []);
 
@@ -271,6 +301,19 @@ export default function RadioPanel() {
               {Math.round(volume * 100)}%
             </span>
           </div>
+
+          {scheduledBanner && (bannerIsUpcoming || bannerIsLive) && (
+            <div className="flex min-w-0 w-full items-center gap-2 rounded-lg border border-blue-100 bg-blue-50 p-2 md:ml-auto md:w-[360px] md:flex-1 md:max-w-[420px]">
+              <img src={scheduledBanner.image_url} alt="" className="h-12 w-16 shrink-0 rounded object-cover" />
+              <div className="min-w-0 flex-1">
+                <div className={`text-[10px] font-black uppercase tracking-wide ${bannerIsLive ? "text-red-600" : "text-blue-700"}`}>
+                  {bannerIsLive ? "● EMISSÃO NO AR" : "COMEÇA EM BREVE"}
+                </div>
+                <p className="truncate text-xs font-bold text-slate-900">{scheduledBanner.title}</p>
+                <p className="truncate text-[11px] text-slate-600">{scheduledBanner.home_team} vs {scheduledBanner.away_team}</p>
+              </div>
+            </div>
+          )}
 
           {slidePosition && (
             <div
