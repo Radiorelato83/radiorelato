@@ -25,6 +25,24 @@ function countBy(rows: EventRow[], key: keyof EventRow) {
   return [...result.entries()].sort((a, b) => b[1] - a[1]);
 }
 
+function angolaDate(value: Date) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Luanda",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(value);
+}
+
+function dayLabel(day: string) {
+  const [year, month, date] = day.split("-");
+  return new Intl.DateTimeFormat("pt-AO", {
+    day: "2-digit",
+    month: "short",
+    timeZone: "Africa/Luanda",
+  }).format(new Date(`${year}-${month}-${date}T12:00:00+01:00`));
+}
+
 export default async function EstatisticasPage({
   searchParams,
 }: {
@@ -32,12 +50,14 @@ export default async function EstatisticasPage({
 }) {
   const params = await searchParams;
   const now = new Date();
-  const defaultStart = new Date(now);
-  defaultStart.setDate(defaultStart.getDate() - 29);
-  const start = params.inicio || defaultStart.toISOString().slice(0, 10);
-  const end = params.fim || now.toISOString().slice(0, 10);
-  const startAt = new Date(start + "T00:00:00.000Z").toISOString();
-  const endAt = new Date(end + "T23:59:59.999Z").toISOString();
+  const defaultEnd = angolaDate(now);
+  const defaultStartDate = new Date(`${defaultEnd}T12:00:00+01:00`);
+  defaultStartDate.setDate(defaultStartDate.getDate() - 29);
+  const defaultStart = angolaDate(defaultStartDate);
+  const start = /^\d{4}-\d{2}-\d{2}$/.test(params.inicio ?? "") ? params.inicio! : defaultStart;
+  const end = /^\d{4}-\d{2}-\d{2}$/.test(params.fim ?? "") ? params.fim! : defaultEnd;
+  const startAt = new Date(`${start}T00:00:00+01:00`).toISOString();
+  const endAt = new Date(`${end}T23:59:59.999+01:00`).toISOString();
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -49,16 +69,35 @@ export default async function EstatisticasPage({
     redirect("/admin/login?error=sem-permissao");
   }
 
-  const { data, error } = await supabase
-    .from("analytics_events")
-    .select("event_type,article_id,category_id,advertisement_id,traffic_source,device_type,session_id,page_path,created_at")
-    .gte("created_at", startAt).lte("created_at", endAt)
-    .order("created_at", { ascending: false }).limit(10000);
+  // Paginação explícita: evita o limite padrão de linhas da API e inclui todo o período.
+  const events: EventRow[] = [];
+  let offset = 0;
+  const pageSize = 1000;
+  let queryError: string | null = null;
 
-  const events = (data ?? []) as EventRow[];
+  while (true) {
+    const { data, error } = await supabase
+      .from("analytics_events")
+      .select("event_type,article_id,category_id,advertisement_id,traffic_source,device_type,session_id,page_path,created_at")
+      .gte("created_at", startAt)
+      .lte("created_at", endAt)
+      .order("created_at", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+
+    if (error) {
+      queryError = error.message;
+      break;
+    }
+    const batch = (data ?? []) as EventRow[];
+    events.push(...batch);
+    if (batch.length < pageSize) break;
+    offset += pageSize;
+  }
+
   const pageViews = events.filter((e) => e.event_type === "page_view").length;
   const articleViews = events.filter((e) => e.event_type === "article_view");
   const shares = events.filter((e) => e.event_type === "share").length;
+  const searches = events.filter((e) => e.event_type === "search").length;
   const sessions = new Set(events.map((e) => e.session_id)).size;
   const impressions = events.filter((e) => e.event_type === "ad_impression").length;
   const clicks = events.filter((e) => e.event_type === "ad_click").length;
@@ -75,13 +114,32 @@ export default async function EstatisticasPage({
   const articleIds = [...articleCounts.keys()];
   const categoryIds = [...categoryCounts.keys()];
   const [{ data: articles }, { data: categories }] = await Promise.all([
-    articleIds.length ? supabase.from("articles").select("id,title,slug").in("id", articleIds) : Promise.resolve({ data: [] as {id:string;title:string;slug:string}[] }),
+    articleIds.length ? supabase.from("articles").select("id,title").in("id", articleIds) : Promise.resolve({ data: [] as {id:string;title:string}[] }),
     categoryIds.length ? supabase.from("categories").select("id,name").in("id", categoryIds) : Promise.resolve({ data: [] as {id:string;name:string}[] }),
   ]);
   const articleNames = new Map((articles ?? []).map((a) => [a.id, a.title]));
   const categoryNames = new Map((categories ?? []).map((c) => [c.id, c.name]));
   const topArticles = [...articleCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10);
   const topCategories = [...categoryCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const topPages = countBy(events.filter((e) => e.event_type === "page_view"), "page_path").slice(0,10);
+
+  const daily = new Map<string, { pages: number; articles: number }>();
+  for (const event of events) {
+    const day = angolaDate(new Date(event.created_at));
+    const item = daily.get(day) ?? { pages: 0, articles: 0 };
+    if (event.event_type === "page_view") item.pages++;
+    if (event.event_type === "article_view") item.articles++;
+    daily.set(day, item);
+  }
+  const days: string[] = [];
+  const cursor = new Date(`${start}T12:00:00+01:00`);
+  const lastDay = new Date(`${end}T12:00:00+01:00`);
+  while (cursor <= lastDay && days.length < 93) {
+    days.push(angolaDate(cursor));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  const dailyRows = days.map((day) => ({ day, ... (daily.get(day) ?? { pages: 0, articles: 0 }) }));
+  const maxDaily = Math.max(1, ...dailyRows.map((d) => d.pages + d.articles));
 
   const sourceLabels: Record<string,string> = { direct:"Directo", google:"Google", facebook:"Facebook", whatsapp:"WhatsApp", instagram:"Instagram", youtube:"YouTube", other:"Outras origens" };
   const deviceLabels: Record<string,string> = { mobile:"Telemóvel", desktop:"Computador", tablet:"Tablet", unknown:"Desconhecido" };
@@ -102,15 +160,36 @@ export default async function EstatisticasPage({
           </form>
         </header>
 
-        {error && <p className="mt-6 rounded-lg bg-red-50 p-4 text-red-800">Não foi possível consultar os eventos. Confirme as permissões da tabela de estatísticas.</p>}
+        {queryError && <p className="mt-6 rounded-lg bg-red-50 p-4 text-red-800">Não foi possível consultar os eventos: {queryError}</p>}
 
-        <section className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {[
             ["Visitas a páginas", pageViews],
             ["Visualizações de notícias", articleViews.length],
             ["Sessões anónimas", sessions],
             ["Partilhas registadas", shares],
+            ["Pesquisas", searches],
           ].map(([label,value]) => <div key={label} className="rounded-xl bg-white p-5 shadow-sm"><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-3xl font-black tabular-nums text-slate-950">{value}</p></div>)}
+        </section>
+
+        <section className="mt-7 rounded-xl bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-bold text-slate-900">Evolução diária da audiência</h2>
+          <div className="mt-5 flex h-52 items-end gap-1 overflow-x-auto border-b border-slate-200 pb-2">
+            {dailyRows.map((d) => {
+              const total = d.pages + d.articles;
+              const height = total ? Math.max(4, (total / maxDaily) * 100) : 0;
+              return <div key={d.day} title={`${d.day}: ${d.pages} páginas, ${d.articles} notícias`} className="flex h-full min-w-5 flex-1 flex-col justify-end">
+                <div className="w-full rounded-t bg-blue-900" style={{height: `${height}%`}} />
+              </div>;
+            })}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-500">
+            <span><span className="mr-2 inline-block h-2.5 w-2.5 rounded-sm bg-blue-900" />Páginas + notícias (altura da coluna)</span>
+            <span>{dailyRows.length} dias no período</span>
+          </div>
+          <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {dailyRows.filter((d) => d.pages || d.articles).slice(-8).map((d) => <div key={d.day} className="flex justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs"><span>{dayLabel(d.day)}</span><strong>{d.pages + d.articles}</strong></div>)}
+          </div>
         </section>
 
         <section className="mt-7 grid gap-5 lg:grid-cols-2">
@@ -121,6 +200,10 @@ export default async function EstatisticasPage({
           <div className="rounded-xl bg-white p-5 shadow-sm">
             <h2 className="text-lg font-bold text-slate-900">Categorias com maior audiência</h2>
             <ol className="mt-4 space-y-3">{topCategories.map(([id,count],i)=><li key={id} className="flex justify-between gap-4 border-b border-slate-100 pb-2 text-sm"><span>{i+1}. {categoryNames.get(id) ?? "Categoria não disponível"}</span><strong>{count}</strong></li>)}{!topCategories.length&&<p className="text-sm text-slate-500">Ainda sem dados de categorias.</p>}</ol>
+          </div>
+          <div className="rounded-xl bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-bold text-slate-900">Páginas mais visitadas</h2>
+            <ol className="mt-4 space-y-3">{topPages.map(([path,count],i)=><li key={path} className="flex justify-between gap-4 border-b border-slate-100 pb-2 text-sm"><span className="break-all">{i+1}. {path}</span><strong>{count}</strong></li>)}{!topPages.length&&<p className="text-sm text-slate-500">Ainda sem visitas registadas.</p>}</ol>
           </div>
           <div className="rounded-xl bg-white p-5 shadow-sm">
             <h2 className="text-lg font-bold text-slate-900">Origem do tráfego</h2>
@@ -139,10 +222,10 @@ export default async function EstatisticasPage({
             <div><p className="text-sm text-slate-500">Cliques registados</p><p className="text-2xl font-black">{clicks}</p></div>
             <div><p className="text-sm text-slate-500">CTR</p><p className="text-2xl font-black">{impressions ? ((clicks / impressions) * 100).toFixed(2) : "0.00"}%</p></div>
           </div>
-          <p className="mt-4 text-xs text-slate-500">A medição publicitária só apresentará resultados depois de os espaços publicitários pagos serem ligados ao sistema de eventos.</p>
+          <p className="mt-4 text-xs text-slate-500">A medição publicitária só apresentará resultados depois de os anúncios pagos serem ligados ao sistema. Os espaços de autopromoção não são contabilizados como publicidade contratada.</p>
         </section>
 
-        <p className="mt-6 text-xs text-slate-500">Período: {start} a {end}. Os dados começam a ser recolhidos após a publicação da integração. O painel apresenta até 10.000 eventos por consulta.</p>
+        <p className="mt-6 text-xs text-slate-500">Período: {start} a {end} (hora de Angola). A recolha começou após a publicação da integração; não existem dados retroactivos. Total consultado: {events.length.toLocaleString("pt-AO")} eventos.</p>
       </div>
     </main>
   );
