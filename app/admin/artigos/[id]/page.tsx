@@ -22,6 +22,7 @@ type Article = {
   content: string;
   image_url: string | null;
   audio_url: string | null;
+  author_name: string | null;
   category_id: string | null;
   status: string;
   is_featured: boolean;
@@ -56,6 +57,8 @@ export default function EditarArtigoPage() {
   const [slug, setSlug] = useState("");
   const [resumo, setResumo] = useState("");
   const [conteudo, setConteudo] = useState("");
+  const [tipoAutor, setTipoAutor] = useState("redacao");
+  const [nomeAutor, setNomeAutor] = useState("");
   const [imagem, setImagem] = useState("");
   const [audio, setAudio] = useState("");
   const [categoriaId, setCategoriaId] = useState("");
@@ -102,7 +105,7 @@ export default function EditarArtigoPage() {
         supabase
           .from("articles")
           .select(
-            "id, title, slug, excerpt, content, image_url, audio_url, category_id, status, is_featured, hero_order"
+            "id, title, slug, excerpt, content, image_url, audio_url, author_name, category_id, status, is_featured, hero_order"
           )
           .eq("id", id)
           .maybeSingle(),
@@ -138,6 +141,14 @@ export default function EditarArtigoPage() {
       setConteudo(artigo.content ?? "");
       setImagem(artigo.image_url ?? "");
       setAudio(artigo.audio_url ?? "");
+      const autorActual = artigo.author_name?.trim() ?? "";
+      if (autorActual && autorActual !== "Redacção Rádio Relato") {
+        setTipoAutor("autor");
+        setNomeAutor(autorActual);
+      } else {
+        setTipoAutor("redacao");
+        setNomeAutor("");
+      }
       setCategoriaId(artigo.category_id ?? "");
       setEstado(artigo.status);
       setDestacar(artigo.is_featured ?? false);
@@ -310,6 +321,10 @@ export default function EditarArtigoPage() {
           content: conteudo.trim(),
           image_url: imagem.trim() || null,
           audio_url: audio.trim() || null,
+          author_name:
+            tipoAutor === "redacao"
+              ? "Redacção Rádio Relato"
+              : nomeAutor.trim() || null,
           category_id: categoriaId || null,
           status: estado,
           is_featured: destacar,
@@ -438,6 +453,31 @@ export default function EditarArtigoPage() {
                 onChange={(event) => setResumo(event.target.value)}
                 className="w-full rounded-lg border border-slate-300 px-3 py-3"
               />
+            </div>
+
+            <div>
+              <label htmlFor="tipoAutor" className="mb-2 block font-medium">
+                Autoria
+              </label>
+              <select
+                id="tipoAutor"
+                value={tipoAutor}
+                onChange={(event) => setTipoAutor(event.target.value)}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-3"
+              >
+                <option value="redacao">Redacção Rádio Relato</option>
+                <option value="autor">Nome do jornalista / colaborador</option>
+              </select>
+              {tipoAutor === "autor" && (
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={nomeAutor}
+                  onChange={(event) => setNomeAutor(event.target.value)}
+                  placeholder="Nome do autor"
+                  className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-3"
+                />
+              )}
             </div>
 
             <div>
