@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import {
   toggleTransmissionBanner,
-  toggleLiveTransmission,
 } from "./actions";
 import NewTransmissionBannerForm from "./NewTransmissionBannerForm";
 import EditTransmissionBannerForm from "./EditTransmissionBannerForm";
@@ -63,7 +62,7 @@ export default async function TransmissionBannersPage() {
     supabase
       .from("transmission_banners")
       .select(
-        "id, title, home_team, away_team, competition, match_date, image_url, is_active, is_live, display_order, created_at"
+        "id, title, home_team, away_team, competition, match_date, transmission_start_at, transmission_end_at, image_url, is_active, is_live, display_order, created_at"
       )
       .order("display_order", { ascending: true })
       .order("created_at", { ascending: false }),
@@ -216,12 +215,9 @@ export default async function TransmissionBannersPage() {
                   {banner.competition || "Não definida"}
                 </p>
 
-                <p>
-                  <strong>Data:</strong>{" "}
-                  {banner.match_date
-                    ? new Date(banner.match_date).toLocaleString("pt-AO")
-                    : "Não definida"}
-                </p>
+                <p><strong>Data do jogo:</strong> {banner.match_date ? new Date(banner.match_date).toLocaleString("pt-AO", { timeZone: "Africa/Luanda" }) : "Não definida"}</p>
+                <p><strong>Início da emissão:</strong> {banner.transmission_start_at ? new Date(banner.transmission_start_at).toLocaleString("pt-AO", { timeZone: "Africa/Luanda" }) : "Não definido"}</p>
+                <p><strong>Fim da emissão:</strong> {banner.transmission_end_at ? new Date(banner.transmission_end_at).toLocaleString("pt-AO", { timeZone: "Africa/Luanda" }) : "Não definido"}</p>
 
                 <p>
                   <strong>Ordem:</strong> {banner.display_order}
@@ -255,33 +251,7 @@ export default async function TransmissionBannersPage() {
                   </button>
                 </form>
 
-                <form action={toggleLiveTransmission}>
-                  <input
-                    type="hidden"
-                    name="id"
-                    value={banner.id}
-                  />
-
-                  <input
-                    type="hidden"
-                    name="live"
-                    value={String(!banner.is_live)}
-                  />
-
-                  <button
-                    type="submit"
-                    disabled={!banner.is_active && !banner.is_live}
-                    className={`rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 ${
-                      banner.is_live
-                        ? "bg-red-700 hover:bg-red-800"
-                        : "bg-blue-700 hover:bg-blue-800"
-                    }`}
-                  >
-                    {banner.is_live
-                      ? "Terminar emissão"
-                      : "Iniciar emissão especial"}
-                  </button>
-                </form>
+                <span className="text-xs text-slate-500">Início e encerramento automáticos conforme os horários definidos.</span>
               </div>
 
               <div className="border-t border-slate-100 pt-4">
