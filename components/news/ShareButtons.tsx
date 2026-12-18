@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { trackAnalyticsEvent } from "@/lib/analytics/client";
 
 type ShareButtonsProps = {
   url: string;
@@ -19,6 +20,8 @@ export default function ShareButtons({
   const shareText = excerpt
     ? `${title}\n${excerpt}\n${url}`
     : `${title}\n${url}`;
+
+  function recordShare() { void trackAnalyticsEvent({ eventType: "share" }); }
 
   const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
@@ -55,6 +58,7 @@ export default function ShareButtons({
         text: excerpt || title,
         url,
       });
+      recordShare();
     } catch {
       // A partilha pode ser cancelada pelo utilizador.
     }
@@ -68,6 +72,7 @@ export default function ShareButtons({
 
       <div className="flex flex-wrap gap-3">
         <a
+          onClick={recordShare}
           href={facebookUrl}
           target="_blank"
           rel="noopener noreferrer"
@@ -77,6 +82,7 @@ export default function ShareButtons({
         </a>
 
         <a
+          onClick={recordShare}
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
