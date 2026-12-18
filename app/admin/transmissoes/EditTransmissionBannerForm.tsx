@@ -13,6 +13,8 @@ type Banner = {
   away_team: string;
   competition: string | null;
   match_date: string | null;
+  transmission_start_at: string | null;
+  transmission_end_at: string | null;
   image_url: string;
   display_order: number;
 };
@@ -242,6 +244,10 @@ export default function EditTransmissionBannerForm({
             </div>
           </div>
 
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div><label className="mb-2 block text-sm font-semibold text-slate-700">Início da emissão *</label><input type="datetime-local" name="transmission_start_at" required defaultValue={formatDateForInput(banner.transmission_start_at)} className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3" /></div>
+            <div><label className="mb-2 block text-sm font-semibold text-slate-700">Fim da emissão *</label><input type="datetime-local" name="transmission_end_at" required defaultValue={formatDateForInput(banner.transmission_end_at)} className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3" /></div>
+          </div>
           <div>
             <p className="mb-2 text-sm font-semibold text-slate-700">
               Imagem actual
