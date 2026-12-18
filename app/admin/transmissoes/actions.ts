@@ -176,6 +176,8 @@ export async function updateTransmissionBanner(
   const awayTeam = String(formData.get("away_team") || "").trim();
   const competition = String(formData.get("competition") || "").trim();
   const matchDate = String(formData.get("match_date") || "").trim();
+  const transmissionStart = String(formData.get("transmission_start_at") || "").trim();
+  const transmissionEnd = String(formData.get("transmission_end_at") || "").trim();
   const imageUrl = String(formData.get("image_url") || "").trim();
   const displayOrder = Number(formData.get("display_order") || 0);
 
@@ -199,6 +201,11 @@ export async function updateTransmissionBanner(
     throw new Error("Verifica o endereço da imagem.");
   }
 
+  if (!transmissionStart || !transmissionEnd) throw new Error("Define o início e o fim da emissão.");
+  const startDate = new Date(`${transmissionStart}:00+01:00`);
+  const endDate = new Date(`${transmissionEnd}:00+01:00`);
+  if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime()) || endDate <= startDate) throw new Error("O fim da emissão deve ser posterior ao início.");
+
   let matchDateISO: string | null = null;
 
   if (matchDate) {
@@ -221,6 +228,8 @@ export async function updateTransmissionBanner(
       away_team: awayTeam,
       competition: competition || null,
       match_date: matchDateISO,
+      transmission_start_at: startDate.toISOString(),
+      transmission_end_at: endDate.toISOString(),
       image_url: imageUrl,
       display_order: displayOrder,
       updated_at: new Date().toISOString(),
