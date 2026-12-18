@@ -23,6 +23,8 @@ export default function NovaNoticiaPage() {
   const [slug, setSlug] = useState("");
   const [resumo, setResumo] = useState("");
   const [conteudo, setConteudo] = useState("");
+  const [tipoAutor, setTipoAutor] = useState("redacao");
+  const [nomeAutor, setNomeAutor] = useState("");
   const [imagem, setImagem] = useState("");
   const [audio, setAudio] = useState("");
   const [categoriaId, setCategoriaId] = useState("");
@@ -218,6 +220,10 @@ export default function NovaNoticiaPage() {
           slug: slugFinal,
           excerpt: resumo.trim() || null,
           content: conteudo.trim(),
+          author_name:
+            tipoAutor === "redacao"
+              ? "Redacção Rádio Relato"
+              : nomeAutor.trim() || null,
           image_url: imagem.trim() || null,
           audio_url: audio.trim() || null,
           category_id: categoriaId || null,
@@ -317,6 +323,31 @@ export default function NovaNoticiaPage() {
               onChange={(event) => setResumo(event.target.value)}
               className="w-full rounded-lg border border-slate-300 px-3 py-3"
             />
+          </div>
+
+          <div>
+            <label htmlFor="tipoAutor" className="mb-2 block font-medium">
+              Autoria
+            </label>
+            <select
+              id="tipoAutor"
+              value={tipoAutor}
+              onChange={(event) => setTipoAutor(event.target.value)}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-3"
+            >
+              <option value="redacao">Redacção Rádio Relato</option>
+              <option value="autor">Nome do jornalista / colaborador</option>
+            </select>
+            {tipoAutor === "autor" && (
+              <input
+                type="text"
+                maxLength={120}
+                value={nomeAutor}
+                onChange={(event) => setNomeAutor(event.target.value)}
+                placeholder="Nome do autor"
+                className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-3"
+              />
+            )}
           </div>
 
           <div>
