@@ -120,7 +120,7 @@ export default async function Page({
           </h1>
 
           <p className="mt-4 text-sm text-slate-500">
-            {formatArticleDate(article.published_at)} · Redacção Rádio Relato
+            {formatArticleDate(article.published_at)} · {article.author_name?.trim() || "Redacção Rádio Relato"}
           </p>
 
           {article.image_url && (
@@ -142,7 +142,12 @@ export default async function Page({
             </p>
           )}
 
-          {article.audio_url && (
+
+          <div className="mx-auto mt-7 max-w-3xl space-y-6 text-lg leading-8 text-slate-700">
+            {paragraphs.map((paragraph, index) => (
+              <p key={index}>{paragraph}</p>
+            ))}
+          </div>          {article.audio_url && (
             <section className="mx-auto mt-8 max-w-3xl rounded-2xl border border-blue-100 bg-blue-50 p-5">
               <h2 className="mb-3 text-lg font-bold text-blue-950">
                 Ouvir Agora
@@ -159,11 +164,6 @@ export default async function Page({
             </section>
           )}
 
-          <div className="mx-auto mt-7 max-w-3xl space-y-6 text-lg leading-8 text-slate-700">
-            {paragraphs.map((paragraph, index) => (
-              <p key={index}>{paragraph}</p>
-            ))}
-          </div>
 
           <ShareButtons
             url={articleUrl}
