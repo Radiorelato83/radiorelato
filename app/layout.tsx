@@ -4,6 +4,7 @@ import "./globals.css";
 import Header from "@/components/Header";
 import PlayerBar from "@/components/player/PlayerBar";
 import { RadioProvider } from "@/components/providers/RadioProvider";
+import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
 
 export const metadata: Metadata = {
   title: "Rádio Relato",
@@ -20,9 +21,8 @@ export default function RootLayout({
       <body>
         <RadioProvider>
           <Header />
-
           <PlayerBar />
-
+          <AnalyticsTracker />
           {children}
         </RadioProvider>
       </body>
