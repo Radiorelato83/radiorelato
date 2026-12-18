@@ -62,12 +62,11 @@ export default function FootballCenter({ data }: Props) {
           <button key={key} onClick={() => setPeriod(key)} className={`rounded-lg px-4 py-2 text-sm font-bold ${period === key ? "bg-red-600 text-white" : "bg-white text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}
       </div>
       {!data.configured ? <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm leading-6 text-amber-950">
-        <h2 className="text-lg font-black">Ligação à fonte de resultados por configurar</h2><p className="mt-2">{data.error ?? "Adicione a chave API_FOOTBALL_KEY às variáveis de ambiente da Vercel."}</p>
+        <h2 className="text-lg font-black">Informação temporariamente indisponível</h2><p className="mt-2">A consulta de resultados está temporariamente indisponível. Tente novamente mais tarde.</p>
       </div> : matches.length === 0 ? <div className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center">
-        <h2 className="text-lg font-black text-blue-950">{data.error ? "Falha ao consultar os jogos" : "Não há jogos nesta selecção"}</h2>
-        <p className="mt-2 text-sm text-slate-500">{data.error ?? "A fonte não devolveu jogos para este período e região. A página não apresenta resultados inventados."}</p>
-        {data.diagnostic && <p className="mt-2 text-xs text-slate-500">{data.diagnostic}</p>}
-        <p className="mt-3 text-xs text-slate-400">Período: {period === "today" ? "Jogos de hoje" : period === "tomorrow" ? "Próximos jogos" : "Resultados de ontem"} · Região: {region === "africa" ? "África" : "Internacional"}</p>
+        <h2 className="text-lg font-black text-blue-950">{data.error ? "Consulta temporariamente indisponível" : region === "africa" ? "Cobertura africana em preparação" : "Não há jogos disponíveis para este período"}</h2>
+        <p className="mt-2 text-sm text-slate-500">{data.error ? "Não foi possível obter os dados neste momento. Tente novamente mais tarde." : region === "africa" ? "Estamos a trabalhar para alargar a cobertura das competições africanas. A página será actualizada quando houver dados confirmados." : "Não foram encontrados jogos para esta selecção. A página apresenta apenas informação confirmada."}</p>
+        <p className="mt-3 text-xs text-slate-400">{period === "today" ? "Jogos de hoje" : period === "tomorrow" ? "Próximos jogos" : "Resultados de ontem"} · {region === "africa" ? "Futebol africano" : "Futebol internacional"}</p>
       </div> : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{matches.map((match) => <MatchCard key={match.id} match={match} />)}</div>}
       <p className="mt-8 text-xs text-slate-500">Informação desportiva para consulta. Os resultados são actualizados periodicamente, conforme a disponibilidade da fonte e a cobertura de cada competição. Esta página não disponibiliza odds, prognósticos ou recomendações de apostas.</p>
     </div>
