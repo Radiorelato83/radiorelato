@@ -113,12 +113,32 @@ export default async function EstatisticasPage({
 
   const articleIds = [...articleCounts.keys()];
   const categoryIds = [...categoryCounts.keys()];
-  const [{ data: articles }, { data: categories }] = await Promise.all([
+  const adIds = [...new Set(events.map((e) => e.advertisement_id).filter((id): id is string => Boolean(id)))];
+  const [{ data: articles }, { data: categories }, { data: advertisements }] = await Promise.all([
     articleIds.length ? supabase.from("articles").select("id,title").in("id", articleIds) : Promise.resolve({ data: [] as {id:string;title:string}[] }),
     categoryIds.length ? supabase.from("categories").select("id,name").in("id", categoryIds) : Promise.resolve({ data: [] as {id:string;name:string}[] }),
+    adIds.length ? supabase.from("advertisements").select("id,title,advertiser_name,placement,is_active").in("id", adIds) : Promise.resolve({ data: [] as {id:string;title:string;advertiser_name:string;placement:string;is_active:boolean}[] }),
   ]);
   const articleNames = new Map((articles ?? []).map((a) => [a.id, a.title]));
   const categoryNames = new Map((categories ?? []).map((c) => [c.id, c.name]));
+  const advertisementById = new Map((advertisements ?? []).map((ad) => [ad.id, ad]));
+  const adPerformance = new Map<string, { impressions: number; clicks: number }>();
+  const placementPerformance = new Map<string, { impressions: number; clicks: number }>();
+  for (const event of events) {
+    if (event.event_type !== "ad_impression" && event.event_type !== "ad_click") continue;
+    const key = event.event_type === "ad_impression" ? "impressions" : "clicks";
+    if (event.advertisement_id) {
+      const current = adPerformance.get(event.advertisement_id) ?? { impressions: 0, clicks: 0 };
+      current[key]++;
+      adPerformance.set(event.advertisement_id, current);
+    }
+    const placement = event.page_path.startsWith("/girabola") ? "girabola" : event.page_path.startsWith("/modalidades") ? "modalidades" : event.page_path.startsWith("/noticias/") ? "article" : "home";
+    const currentPlacement = placementPerformance.get(placement) ?? { impressions: 0, clicks: 0 };
+    currentPlacement[key]++;
+    placementPerformance.set(placement, currentPlacement);
+  }
+  const placementLabels: Record<string, string> = { home: "Página inicial", article: "Notícias", girabola: "Girabola", modalidades: "Modalidades" };
+  const campaignRows = [...adPerformance.entries()].map(([id, stats]) => ({ id, stats, ad: advertisementById.get(id) })).sort((a, b) => b.stats.impressions - a.stats.impressions || b.stats.clicks - a.stats.clicks);
   const topArticles = [...articleCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10);
   const topCategories = [...categoryCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10);
   const topPages = countBy(events.filter((e) => e.event_type === "page_view"), "page_path").slice(0,10);
@@ -220,9 +240,21 @@ export default async function EstatisticasPage({
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
             <div><p className="text-sm text-slate-500">Impressões registadas</p><p className="text-2xl font-black">{impressions}</p></div>
             <div><p className="text-sm text-slate-500">Cliques registados</p><p className="text-2xl font-black">{clicks}</p></div>
-            <div><p className="text-sm text-slate-500">CTR</p><p className="text-2xl font-black">{impressions ? ((clicks / impressions) * 100).toFixed(2) : "0.00"}%</p></div>
+            <div><p className="text-sm text-slate-500">CTR global</p><p className="text-2xl font-black">{impressions ? ((clicks / impressions) * 100).toFixed(2) : "0.00"}%</p></div>
           </div>
-          <p className="mt-4 text-xs text-slate-500">A medição publicitária só apresentará resultados depois de os anúncios pagos serem ligados ao sistema. Os espaços de autopromoção não são contabilizados como publicidade contratada.</p>
+          <h3 className="mt-7 font-bold text-slate-900">Desempenho por campanha</h3>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[620px] text-left text-sm">
+              <thead><tr className="border-b text-xs text-slate-500"><th className="py-2 pr-3">Campanha / anunciante</th><th className="py-2 px-3">Impressões</th><th className="py-2 px-3">Cliques</th><th className="py-2 px-3">CTR</th></tr></thead>
+              <tbody>{campaignRows.map(({id,stats,ad}) => <tr key={id} className="border-b border-slate-100"><td className="py-3 pr-3"><strong>{ad?.title ?? "Campanha não disponível"}</strong><span className="block text-xs text-slate-500">{ad?.advertiser_name ?? "Anunciante não disponível"} · {ad?.is_active ? "Activa" : "Inactiva"}</span></td><td className="px-3 py-3 tabular-nums">{stats.impressions}</td><td className="px-3 py-3 tabular-nums">{stats.clicks}</td><td className="px-3 py-3 tabular-nums">{stats.impressions ? ((stats.clicks / stats.impressions) * 100).toFixed(2) : "0.00"}%</td></tr>)}{!campaignRows.length && <tr><td colSpan={4} className="py-4 text-sm text-slate-500">Ainda não existem resultados associados a campanhas neste período.</td></tr>}</tbody>
+            </table>
+          </div>
+          <h3 className="mt-7 font-bold text-slate-900">Desempenho por posição</h3>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {[...placementPerformance.entries()].sort((a,b)=>b[1].impressions-a[1].impressions).map(([placement,stats]) => <div key={placement} className="rounded-lg bg-slate-50 p-3"><p className="font-semibold">{placementLabels[placement] ?? placement}</p><p className="mt-1 text-sm text-slate-600">{stats.impressions} impressões · {stats.clicks} cliques · CTR {stats.impressions ? ((stats.clicks / stats.impressions) * 100).toFixed(2) : "0.00"}%</p></div>)}
+            {!placementPerformance.size && <p className="text-sm text-slate-500">Sem dados de posições neste período.</p>}
+          </div>
+          <p className="mt-4 text-xs text-slate-500">Os resultados são calculados com os eventos efectivamente recolhidos no período seleccionado. O CTR é a proporção de cliques em relação às impressões; amostras pequenas não representam ainda uma tendência comercial.</p>
         </section>
 
         <p className="mt-6 text-xs text-slate-500">Período: {start} a {end} (hora de Angola). A recolha começou após a publicação da integração; não existem dados retroactivos. Total consultado: {events.length.toLocaleString("pt-AO")} eventos.</p>
