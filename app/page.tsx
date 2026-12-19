@@ -1,5 +1,3 @@
-﻿
-
 import HeroPremium from "@/components/hero/HeroPremium";
 import NewsSection from "@/components/NewsSection";
 import TodayCenter from "@/components/TodayCenter";
@@ -34,7 +32,6 @@ export default async function Home() {
       </div>
 
       <NewsSection articles={secondaryNews} />
-      <AdvertiseCallout />
       <AdvertiseCallout />
       <AdvertisementSlot advertisements={homeMiddle} />
 
