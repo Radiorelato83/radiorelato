@@ -15,6 +15,7 @@ const menuItems = [
   { label: "Podcasts", href: "/podcasts" },
   { label: "Quem Somos", href: "/quem-somos", id: "menu-quem-somos" },
   { label: "Contactos", href: "/contactos", id: "menu-contactos" },
+  { label: "Anuncie Connosco", href: "/anuncie-conosco" },
 ];
 
 export default function Header() {
