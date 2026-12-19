@@ -13,6 +13,8 @@ import {
 
 import { getGirabolaLiveData } from "@/data/girabola-live";
 import { getPublishedCategoryPage } from "@/lib/news";
+import { getActiveAdvertisements } from "@/lib/advertisements";
+import AdvertisementSlot from "@/components/advertising/AdvertisementSlot";
 
 const topScorers = [
   { position: 1, player: "Mabululu", team: "Wiliete", goals: 10 },
@@ -130,13 +132,14 @@ function getClubLogo(team: string): string {
 }
 
 export default async function GirabolaPage() {
-  const [liveData, girabolaCategory] = await Promise.all([
+  const [liveData, girabolaCategory, girabolaAdvertisements] = await Promise.all([
     getGirabolaLiveData({
       girabolaStandings: fallbackGirabolaStandings,
       recentGirabolaResults: fallbackRecentGirabolaResults,
       upcomingGirabolaMatches: fallbackUpcomingGirabolaMatches,
     }),
     getPublishedCategoryPage("liga-unitel-girabola"),
+    getActiveAdvertisements("girabola", 2),
   ]);
 
   const girabolaArticles = girabolaCategory?.articles ?? [];
@@ -204,6 +207,7 @@ export default async function GirabolaPage() {
 
       <div className="mx-auto max-w-7xl px-6 py-10">
         <GirabolaNewsSlider articles={girabolaArticles} />
+        <AdvertisementSlot advertisements={girabolaAdvertisements} />
 
         <section
           id="resultados"
