@@ -1,4 +1,3 @@
-
 "use client";
 
 import Image from "next/image";
@@ -31,18 +30,14 @@ export default function GirabolaNewsSlider({
 
   function previousSlide() {
     setCurrent(
-      (previous) =>
-        (previous - 1 + articles.length) % articles.length
+      (previous) => (previous - 1 + articles.length) % articles.length
     );
   }
 
   if (articles.length === 0) return null;
 
   const activeNews = articles[current] ?? articles[0];
-
-  const secondaryNews = articles.filter(
-    (_, index) => index !== current
-  );
+  const image = activeNews.image_url || "/liga-girabola.jpg";
 
   return (
     <section className="mt-8">
@@ -86,30 +81,29 @@ export default function GirabolaNewsSlider({
           className="group block"
           aria-label={`Ler notícia: ${activeNews.title}`}
         >
-          <div className="relative aspect-[16/9] overflow-hidden bg-slate-100">
-            <Image
-              src={activeNews.image_url || "/liga-girabola.jpg"}
+          {/* A fotografia conserva a proporção original, sem cortes, em telemóvel e computador. */}
+          <div className="relative w-full bg-slate-100">
+            <img
+              src={image}
               alt={activeNews.title}
-              fill
-              priority
-              unoptimized
-              sizes="(max-width: 768px) 100vw, 1200px"
-              className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+              className="block h-auto w-full"
+              fetchPriority="high"
             />
 
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+            {/* No computador, mantém-se a composição editorial com texto sobre a fotografia. */}
+            <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-t from-black/85 via-black/25 to-transparent md:block" />
 
-            <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8">
+            <div className="absolute inset-x-0 bottom-0 hidden p-8 md:block">
               <span className="inline-block rounded bg-red-600 px-3 py-1 text-xs font-black uppercase tracking-wide text-white">
                 {activeNews.category?.name ?? "Girabola"}
               </span>
 
-              <h3 className="mt-3 max-w-4xl text-2xl font-black leading-tight text-white sm:text-3xl md:text-4xl">
+              <h3 className="mt-3 max-w-4xl text-3xl font-black leading-tight text-white lg:text-4xl">
                 {activeNews.title}
               </h3>
 
               {activeNews.excerpt && (
-                <p className="mt-3 line-clamp-2 max-w-3xl text-sm leading-6 text-white/90 sm:text-base">
+                <p className="mt-3 line-clamp-2 max-w-3xl text-base leading-6 text-white/90">
                   {activeNews.excerpt}
                 </p>
               )}
@@ -120,10 +114,32 @@ export default function GirabolaNewsSlider({
               </span>
             </div>
           </div>
+
+          {/* No telemóvel, categoria e textos ficam abaixo da imagem, sem sobreposição. */}
+          <div className="bg-white p-5 md:hidden">
+            <span className="inline-block rounded bg-red-600 px-3 py-1 text-xs font-black uppercase tracking-wide text-white">
+              {activeNews.category?.name ?? "Girabola"}
+            </span>
+
+            <h3 className="mt-3 text-xl font-black leading-snug text-blue-950">
+              {activeNews.title}
+            </h3>
+
+            {activeNews.excerpt && (
+              <p className="mt-3 text-sm leading-6 text-slate-600">
+                {activeNews.excerpt}
+              </p>
+            )}
+
+            <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-blue-950">
+              Ler notícia completa
+              <span aria-hidden="true">→</span>
+            </span>
+          </div>
         </Link>
 
         {articles.length > 1 && (
-          <div className="flex items-center justify-between gap-3 px-5 py-3">
+          <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-5 py-3">
             <div className="flex items-center gap-2">
               {articles.map((article, index) => (
                 <button
