@@ -45,7 +45,7 @@ const opportunities = [
   { title: "Momentos da transmissão", text: "Patrocínio do golo, intervalo, resultado final ou melhor jogador em campo." },
 ];
 
-const whatsapp = "https://wa.me/244924390528?text=Ol%C3%A1%2C%20gostaria%20de%20receber%20uma%20proposta%20comercial%20da%20R%C3%A1dio%20Relato.";
+const whatsapp = "https://wa.me/244951423616?text=Ol%C3%A1%2C%20gostaria%20de%20receber%20uma%20proposta%20comercial%20da%20R%C3%A1dio%20Relato.";
 
 export default function AnuncieConoscoPage() {
   return (
