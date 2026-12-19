@@ -5,11 +5,16 @@ import {
   formatArticleDate,
   getPublishedCategoryPage,
 } from "@/lib/news";
+import { getActiveAdvertisements } from "@/lib/advertisements";
+import AdvertisementSlot from "@/components/advertising/AdvertisementSlot";
 
 export const dynamic = "force-dynamic";
 
 export default async function ModalidadesPage() {
-  const result = await getPublishedCategoryPage("modalidades");
+  const [result, modalityAdvertisements] = await Promise.all([
+    getPublishedCategoryPage("modalidades"),
+    getActiveAdvertisements("modalidades", 2),
+  ]);
   const modalityNews = result?.articles ?? [];
 
   return (
@@ -55,6 +60,8 @@ export default async function ModalidadesPage() {
             disciplinas desportivas.
           </p>
         </div>
+
+        <AdvertisementSlot advertisements={modalityAdvertisements} />
 
         {modalityNews.length > 0 ? (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
