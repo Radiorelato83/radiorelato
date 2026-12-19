@@ -80,14 +80,14 @@ export default function HeroMain({
           className="group relative flex flex-col overflow-hidden rounded-2xl bg-blue-950 shadow-xl md:block md:min-h-[540px] md:rounded-3xl"
         >
           {/* Imagem: sem cortes no telemóvel */}
-          <div className="relative aspect-video w-full bg-blue-950 md:absolute md:inset-0 md:aspect-auto">
+          <div className="relative aspect-video w-full bg-slate-950 md:absolute md:inset-0 md:aspect-auto">
             <Image
               src={image}
               alt={isRelaunch ? "José Sebastião" : currentNews.title}
               fill
               priority
               sizes="(max-width: 767px) 100vw, 1600px"
-              className="object-cover object-center"
+              className="object-contain object-center md:object-cover md:object-center"
             />
           </div>
 
@@ -95,18 +95,18 @@ export default function HeroMain({
           <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-blue-950/90 via-blue-950/55 to-blue-950/10 md:block" />
 
           {/* Conteúdo editorial */}
-          <div className="relative z-10 flex flex-col bg-blue-950 px-5 py-6 sm:px-7 md:min-h-[540px] md:max-w-4xl md:justify-center md:bg-transparent md:px-12 md:py-16 lg:px-16">
+          <div className="relative z-10 flex flex-col bg-blue-950 px-4 py-4 sm:px-6 sm:py-5 md:min-h-[540px] md:max-w-4xl md:justify-center md:bg-transparent md:px-12 md:py-16 lg:px-16">
 
             {/* Identificação editorial */}
-            <div className="mb-4 flex w-fit">
-              <span className="inline-flex items-center rounded-md border border-white/80 bg-red-600 px-3 py-2 text-xs font-black uppercase tracking-wider text-white shadow-lg md:border-2 md:px-5 md:py-3 md:text-sm md:tracking-widest">
+            <div className="mb-2 flex w-fit md:mb-4">
+              <span className="inline-flex items-center rounded-md border border-white/80 bg-red-600 px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-white shadow-lg md:border-2 md:px-5 md:py-3 md:text-sm md:tracking-widest">
                 Destaque Editorial
               </span>
             </div>
 
             {/* Categoria e data */}
             <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center rounded-full bg-blue-700 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-white">
+              <span className="inline-flex items-center rounded-full bg-blue-700 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white md:px-3 md:py-1.5 md:text-[11px]">
                 {currentNews.category?.name ?? "Notícias"}
               </span>
 
@@ -116,13 +116,13 @@ export default function HeroMain({
             </div>
 
             {/* Título */}
-            <h1 className="mt-3 text-2xl font-black leading-tight tracking-tight text-white sm:text-3xl md:text-5xl lg:text-6xl">
+            <h1 className="mt-2 text-xl font-black leading-tight tracking-tight text-white sm:text-2xl md:mt-3 md:text-5xl lg:text-6xl">
               {currentNews.title}
             </h1>
 
             {/* Resumo */}
             {currentNews.excerpt && (
-              <p className="mt-4 max-w-3xl text-sm leading-6 text-blue-50 sm:text-base sm:leading-7 md:mt-5 md:text-lg md:leading-8">
+              <p className="mt-2 max-w-3xl text-xs leading-5 text-blue-50 sm:text-sm sm:leading-6 md:mt-5 md:text-lg md:leading-8">
                 {currentNews.excerpt}
               </p>
             )}
@@ -140,15 +140,15 @@ export default function HeroMain({
               </div>
             )}
 
-            <p className="mt-4 text-xs font-semibold text-blue-100 sm:text-sm md:text-white">
+            <p className="mt-2 text-[11px] font-semibold text-blue-100 sm:text-xs md:mt-4 md:text-sm md:text-white">
               Redacção Rádio Relato
             </p>
 
             {/* Ligação para o artigo */}
-            <div className="mt-5 md:mt-7">
+            <div className="mt-3 md:mt-7">
               <Link
                 href={`/noticias/${currentNews.slug}`}
-                className="inline-flex items-center rounded-full bg-white px-6 py-3 text-sm font-black text-blue-950 transition hover:bg-red-600 hover:text-white"
+                className="inline-flex items-center rounded-full bg-white px-5 py-2.5 text-xs font-black text-blue-950 transition hover:bg-red-600 hover:text-white md:px-6 md:py-3 md:text-sm"
               >
                 Ler artigo
                 <span className="ml-3">→</span>
@@ -158,7 +158,7 @@ export default function HeroMain({
 
           {/* Navegação do carrossel */}
           {articles.length > 1 && (
-            <div className="relative z-20 flex items-center justify-end gap-2 bg-blue-950 px-5 pb-5 sm:px-7 md:absolute md:bottom-6 md:right-6 md:bg-transparent md:p-0">
+            <div className="relative z-20 flex items-center justify-end gap-2 bg-blue-950 px-4 pb-3 sm:px-6 sm:pb-4 md:absolute md:bottom-6 md:right-6 md:bg-transparent md:p-0">
               <button
                 type="button"
                 onClick={previousSlide}
