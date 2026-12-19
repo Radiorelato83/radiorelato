@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import ShareButtons from "@/components/news/ShareButtons";
 import ArticleViewTracker from "@/components/analytics/ArticleViewTracker";
+import AdvertisementSlot from "@/components/advertising/AdvertisementSlot";
+import { getActiveAdvertisements } from "@/lib/advertisements";
 import {
   formatArticleDate,
   getPublishedArticleBySlug,
@@ -90,6 +92,7 @@ export default async function Page({
     .filter(Boolean);
 
   const articleUrl = `${SITE_URL}/noticias/${article.slug}`;
+  const articleAdvertisements = await getActiveAdvertisements("article", 1);
 
   return (
     <main className="min-h-screen bg-[#f4f7fb]">
@@ -173,6 +176,7 @@ export default async function Page({
             excerpt={article.excerpt}
           />
         </article>
+        <AdvertisementSlot advertisements={articleAdvertisements} />
       </div>
     </main>
   );
