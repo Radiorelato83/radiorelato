@@ -43,30 +43,19 @@ export default function HeroMain({ articles }: { articles: EditorialArticle[] })
   return (
     <section className="w-full bg-[#f4f7fb] px-0 py-3 sm:px-4 sm:py-5 md:px-6 md:py-8">
       <div className="mx-auto w-full max-w-[1600px]">
-        <article key={currentNews.id} className="group relative flex flex-col overflow-hidden rounded-none bg-blue-950 shadow-xl sm:rounded-2xl md:block md:min-h-[540px] md:rounded-3xl">
-          {/* No telemóvel, a imagem usa a proporção original: sem recorte e sem barras laterais. */}
-          <div className="relative w-full bg-blue-950 md:absolute md:inset-0 md:h-full">
+        <article key={currentNews.id} className="group relative flex flex-col overflow-hidden rounded-none bg-blue-950 shadow-xl sm:rounded-2xl md:rounded-3xl">
+          {/* Fotografia completa, sem cortes, sobreposições ou margens laterais. */}
+          <div className="relative w-full bg-blue-950">
             <img
               src={image}
               alt={isRelaunch ? "José Sebastião" : currentNews.title}
-              className="block h-auto w-full md:hidden"
+              className="block h-auto w-full"
               fetchPriority="high"
-            />
-            <Image
-              src={image}
-              alt={isRelaunch ? "José Sebastião" : currentNews.title}
-              fill
-              priority
-              sizes="(max-width: 767px) 100vw, 1600px"
-              className="hidden object-contain object-center md:block"
             />
           </div>
 
-          {/* Gradiente e texto sobre a fotografia apenas no computador. */}
-          <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-blue-950/90 via-blue-950/55 to-blue-950/10 md:block" />
-
-          {/* No telemóvel, todas as etiquetas ficam abaixo da fotografia. */}
-          <div className="relative z-10 flex flex-col bg-blue-950 px-4 py-4 sm:px-6 sm:py-5 md:min-h-[540px] md:max-w-4xl md:justify-center md:bg-transparent md:px-12 md:py-16 lg:px-16">
+          {/* Título, etiquetas e informações permanecem no destaque, imediatamente abaixo da fotografia. */}
+          <div className="relative z-10 flex flex-col bg-blue-950 px-4 py-4 sm:px-6 sm:py-5 md:px-12 md:py-8 lg:px-16">
             <div className="mb-2 flex w-fit md:mb-4">
               <span className="inline-flex items-center rounded-md border border-white/80 bg-red-600 px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-white shadow-lg md:border-2 md:px-5 md:py-3 md:text-sm md:tracking-widest">
                 Destaque Editorial
@@ -82,12 +71,12 @@ export default function HeroMain({ articles }: { articles: EditorialArticle[] })
               </span>
             </div>
 
-            <h1 className="mt-2 text-xl font-black leading-tight tracking-tight text-white sm:text-2xl md:mt-3 md:text-5xl lg:text-6xl">
+            <h1 className="mt-2 text-xl font-black leading-tight tracking-tight text-white sm:text-2xl md:mt-3 md:text-4xl lg:text-5xl">
               {currentNews.title}
             </h1>
 
             {currentNews.excerpt && (
-              <p className="mt-2 max-w-3xl text-xs leading-5 text-blue-50 sm:text-sm sm:leading-6 md:mt-5 md:text-lg md:leading-8">
+              <p className="mt-2 max-w-3xl text-xs leading-5 text-blue-50 sm:text-sm sm:leading-6 md:mt-4 md:text-base md:leading-7">
                 {currentNews.excerpt}
               </p>
             )}
@@ -110,7 +99,7 @@ export default function HeroMain({ articles }: { articles: EditorialArticle[] })
           </div>
 
           {articles.length > 1 && (
-            <div className="relative z-20 flex items-center justify-end gap-2 bg-blue-950 px-4 pb-3 sm:px-6 sm:pb-4 md:absolute md:bottom-6 md:right-6 md:bg-transparent md:p-0">
+            <div className="relative z-20 flex items-center justify-end gap-2 bg-blue-950 px-4 pb-3 sm:px-6 sm:pb-4 md:px-12 lg:px-16">
               <button type="button" onClick={previousSlide} aria-label="Destaque anterior" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/50 bg-blue-900 text-xl font-bold text-white transition hover:bg-red-600 md:h-11 md:w-11">←</button>
               <button type="button" onClick={nextSlide} aria-label="Próximo destaque" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/50 bg-blue-900 text-xl font-bold text-white transition hover:bg-red-600 md:h-11 md:w-11">→</button>
             </div>
