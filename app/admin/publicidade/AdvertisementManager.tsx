@@ -12,14 +12,18 @@ type Advertisement = {
 };
 
 const placements = [
-  ["home_top", "Página inicial — topo"],
-  ["home_middle", "Página inicial — meio"],
-  ["home_bottom", "Página inicial — rodapé"],
-  ["article", "Páginas de notícias"],
-  ["girabola", "Liga Unitel Girabola"],
-  ["modalidades", "Modalidades"],
-  ["player", "Área do player"],
+  { value: "home_top", label: "Página inicial — topo", detail: "Banner na página principal, junto à área de destaque." },
+  { value: "home_middle", label: "Página inicial — meio", detail: "Banner entre os blocos de notícias da página principal." },
+  { value: "home_bottom", label: "Página inicial — parte inferior", detail: "Banner na parte inferior da página principal." },
+  { value: "article", label: "Páginas de notícias", detail: "Banner apresentado no final do conteúdo de cada notícia." },
+  { value: "girabola", label: "Liga Unitel Girabola", detail: "Espaço publicitário na página dedicada ao Girabola." },
+  { value: "modalidades", label: "Modalidades", detail: "Espaço publicitário na página de outras modalidades." },
 ];
+
+function placementLabel(value: string) {
+  return placements.find((placement) => placement.value === value)?.label
+    ?? (value === "player" ? "Área do player — em preparação" : value);
+}
 
 function dateValue(value: string | null) {
   if (!value) return "Sem limite";
@@ -32,7 +36,16 @@ export default function AdvertisementManager({ advertisements }: { advertisement
     <div className="space-y-8">
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
         <h2 className="text-xl font-bold text-slate-900">Registar campanha publicitária</h2>
-        <p className="mt-2 text-sm text-slate-500">Nesta primeira fase, utilize o endereço público da imagem do banner. O anúncio é criado inactivo para permitir revisão antes da publicação.</p>
+        <p className="mt-2 text-sm text-slate-500">Registe os dados e o endereço público da imagem do banner. A campanha é criada inactiva para revisão antes da publicação.</p>
+        <div className="mt-5 grid gap-3 md:grid-cols-2">
+          {placements.map((placement) => (
+            <div key={placement.value} className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <p className="text-sm font-semibold text-slate-800">{placement.label}</p>
+              <p className="mt-1 text-xs leading-5 text-slate-500">{placement.detail}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-xs text-slate-500">Formato recomendado: banner horizontal, proporção aproximada 4:1 (por exemplo, 1200 × 300 px). O site adapta a imagem à largura do ecrã; evite texto muito pequeno.</p>
         <form action={criarAnuncio} className="mt-6 space-y-5">
           <div className="grid gap-4 md:grid-cols-2">
             <label className="text-sm font-semibold text-slate-700">Nome da campanha
@@ -51,7 +64,8 @@ export default function AdvertisementManager({ advertisements }: { advertisement
           <div className="grid gap-4 md:grid-cols-2">
             <label className="text-sm font-semibold text-slate-700">Localização
               <select name="placement" required defaultValue="home_middle" className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-3 font-normal">
-                {placements.map(([value,label]) => <option key={value} value={value}>{label}</option>)}
+                {placements.map((placement) => <option key={placement.value} value={placement.value}>{placement.label}</option>)}
+                <option value="player" disabled>Área do player — em preparação</option>
               </select>
             </label>
             <label className="text-sm font-semibold text-slate-700">Ordem de apresentação
@@ -86,7 +100,7 @@ export default function AdvertisementManager({ advertisements }: { advertisement
                   <div><h3 className="font-bold text-slate-900">{ad.title}</h3><p className="mt-1 text-sm text-slate-600">{ad.advertiser_name}</p></div>
                   <span className={ad.is_active ? "rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800" : "rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600"}>{ad.is_active ? "Activo" : "Inactivo"}</span>
                 </div>
-                <p className="mt-3 text-xs text-slate-500">Localização: {placements.find(([value]) => value === ad.placement)?.[1] ?? ad.placement}</p>
+                <p className="mt-3 text-xs text-slate-500">Localização: {placementLabel(ad.placement)}</p>
                 <p className="mt-1 text-xs text-slate-500">Período: {dateValue(ad.starts_at)} — {dateValue(ad.ends_at)}</p>
                 <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
                   <form action={alterarEstadoAnuncio}>
