@@ -59,6 +59,7 @@ function refresh() {
   revalidatePath("/");
   revalidatePath("/noticias");
   revalidatePath("/girabola");
+  revalidatePath("/modalidades");
 }
 
 export async function criarAnuncio(formData: FormData) {
