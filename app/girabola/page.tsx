@@ -16,9 +16,9 @@ import { getPublishedCategoryPage } from "@/lib/news";
 
 const topScorers = [
   { position: 1, player: "Mabululu", team: "Wiliete", goals: 10 },
-  { position: 2, player: "Dagó Chimbamba", team: "1º de Agosto", goals: 9 },
+  { position: 1, player: "Dagô Chimbamba", team: "1º de Agosto", goals: 10 },
   { position: 3, player: "Ningui", team: "Wiliete", goals: 3 },
-  { position: 4, player: "Lito", team: "Bravos do Maquis", goals: 3 },
+  { position: 3, player: "Lito", team: "Bravos do Maquis", goals: 3 },
   { position: 5, player: "Tiago Azulão", team: "Petro de Luanda", goals: 2 },
 ];
 
