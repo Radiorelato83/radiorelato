@@ -111,23 +111,22 @@ export default function NewsSection({
                 className="block"
                 aria-label={`Ler notícia: ${article.title}`}
               >
-                <div className="relative aspect-[16/10] overflow-hidden bg-gray-100">
-                  <Image
+                {/* A altura é automática: a fotografia conserva a proporção original e não é cortada. */}
+                <div className="w-full bg-gray-100">
+                  <img
                     src={getSafeImageSrc(article.image_url)}
                     alt={article.title}
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    priority={index < 3}
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    loading={index < 3 ? "eager" : "lazy"}
+                    className="block h-auto w-full"
                   />
-
-                  <span className="absolute left-4 top-4 rounded-full bg-red-600 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-white shadow">
-                    {article.category?.name ?? "Notícias"}
-                  </span>
                 </div>
 
                 <div className="p-5">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+                  <span className="inline-flex max-w-full rounded-full bg-red-600 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-white">
+                    {article.category?.name ?? "Notícias"}
+                  </span>
+
+                  <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-400">
                     {formatArticleDate(article.published_at)}
                   </p>
 
