@@ -102,6 +102,13 @@ export default async function AdminPage() {
               Estatísticas do portal
             </Link>
             <Link
+              href="/admin/publicidade"
+              className="rounded-lg border border-slate-300 px-4 py-3 font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Gestão de publicidade
+            </Link>
+
+            <Link
               href="/admin/artigos"
               className="rounded-lg bg-blue-950 px-4 py-3 font-semibold text-white hover:bg-blue-900"
             >
