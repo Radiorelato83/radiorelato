@@ -9,6 +9,7 @@ const navigation = [
   { name: "Modalidades", href: "/modalidades" },
   { name: "Podcasts", href: "/podcasts" },
   { name: "Contactos", href: "/contactos" },
+  { name: "Publicidade e Parcerias", href: "/anuncie-conosco" },
 ];
 
 export default function Footer() {
