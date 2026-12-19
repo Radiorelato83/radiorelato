@@ -12,6 +12,7 @@ import { getPublishedArticles } from "@/lib/news";
 import { getActiveAdvertisements } from "@/lib/advertisements";
 import AdvertisementSlot from "@/components/advertising/AdvertisementSlot";
 import AdvertiseCallout from "@/components/advertising/AdvertiseCallout";
+import AdvertiseCallout from "@/components/advertising/AdvertiseCallout";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,7 @@ export default async function Home() {
       </div>
 
       <NewsSection articles={secondaryNews} />
+      <AdvertiseCallout />
       <AdvertiseCallout />
       <AdvertisementSlot advertisements={homeMiddle} />
 
