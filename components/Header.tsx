@@ -79,7 +79,7 @@ export default function Header() {
           {showChristmasDecoration && (
             <span
               aria-hidden="true"
-              className="absolute -right-1 top-0 z-10 -rotate-[18deg] text-[34px] leading-none drop-shadow-md md:-right-2 md:text-[39px]"
+              className="absolute left-1/2 top-[-27px] z-10 -translate-x-1/2 -rotate-[12deg] text-[34px] leading-none drop-shadow-md md:top-[-31px] md:text-[39px]"
             >
               🎅
             </span>
