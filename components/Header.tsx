@@ -79,23 +79,44 @@ export default function Header() {
           {showChristmasDecoration && (
             <svg
               aria-hidden="true"
-              viewBox="0 0 64 44"
-              className="pointer-events-none absolute left-1/2 top-[-13px] z-10 h-[34px] w-[48px] -translate-x-1/2 -rotate-[12deg] drop-shadow-md md:top-[-16px] md:h-[39px] md:w-[55px]"
+              viewBox="0 0 120 82"
+              className="pointer-events-none absolute left-1/2 top-[-24px] z-10 h-[54px] w-[78px] -translate-x-1/2 -rotate-[10deg] drop-shadow-md md:top-[-29px] md:h-[62px] md:w-[90px]"
             >
+              <defs>
+                <linearGradient id="santa-red" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#ff4545" />
+                  <stop offset="0.55" stopColor="#d7192d" />
+                  <stop offset="1" stopColor="#9f1022" />
+                </linearGradient>
+                <linearGradient id="santa-fur" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#ffffff" />
+                  <stop offset="1" stopColor="#e8e8e8" />
+                </linearGradient>
+              </defs>
               <path
-                d="M7 32C15 25 21 12 31 6C39 1 48 5 52 13C56 20 53 26 56 31L7 32Z"
-                fill="#D92332"
-                stroke="#A81422"
-                strokeWidth="1.5"
+                d="M10 61C15 42 26 18 49 8C67 0 87 8 100 24C108 34 108 43 112 49C88 48 63 54 43 68Z"
+                fill="url(#santa-red)"
+                stroke="#991326"
+                strokeWidth="1.8"
                 strokeLinejoin="round"
               />
               <path
-                d="M5 31C18 27 39 26 58 30C61 31 61 36 57 37C40 34 21 35 7 37C2 37 1 33 5 31Z"
-                fill="#FFFFFF"
-                stroke="#E5E7EB"
-                strokeWidth="1"
+                d="M35 55C43 37 57 24 76 20C67 29 62 39 61 50"
+                fill="none"
+                stroke="#ff7777"
+                strokeWidth="3"
+                strokeLinecap="round"
+                opacity=".55"
               />
-              <circle cx="51" cy="8" r="5.5" fill="#FFFFFF" stroke="#E5E7EB" strokeWidth="1" />
+              <path
+                d="M7 57C32 55 70 43 108 43C115 43 118 49 112 54C82 55 43 68 13 69C5 69 2 62 7 57Z"
+                fill="url(#santa-fur)"
+                stroke="#dedede"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              <path d="M9 59C34 57 70 47 107 46" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" opacity=".9" />
+              <circle cx="12" cy="68" r="10" fill="url(#santa-fur)" stroke="#dedede" strokeWidth="1.2" />
             </svg>
           )}
           <Image
