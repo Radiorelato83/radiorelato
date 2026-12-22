@@ -76,51 +76,8 @@ export default function Header() {
           aria-label="Rádio Relato - Página inicial"
           onClick={() => setMobileMenuOpen(false)}
         >
-          {showChristmasDecoration && (
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 120 82"
-              className="pointer-events-none absolute left-1/2 top-[-24px] z-10 h-[54px] w-[78px] -translate-x-1/2 -rotate-[10deg] drop-shadow-md md:top-[-29px] md:h-[62px] md:w-[90px]"
-            >
-              <defs>
-                <linearGradient id="santa-red" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stopColor="#ff4545" />
-                  <stop offset="0.55" stopColor="#d7192d" />
-                  <stop offset="1" stopColor="#9f1022" />
-                </linearGradient>
-                <linearGradient id="santa-fur" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="#ffffff" />
-                  <stop offset="1" stopColor="#e8e8e8" />
-                </linearGradient>
-              </defs>
-              <path
-                d="M10 61C15 42 26 18 49 8C67 0 87 8 100 24C108 34 108 43 112 49C88 48 63 54 43 68Z"
-                fill="url(#santa-red)"
-                stroke="#991326"
-                strokeWidth="1.8"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M35 55C43 37 57 24 76 20C67 29 62 39 61 50"
-                fill="none"
-                stroke="#ff7777"
-                strokeWidth="3"
-                strokeLinecap="round"
-                opacity=".55"
-              />
-              <path
-                d="M7 57C32 55 70 43 108 43C115 43 118 49 112 54C82 55 43 68 13 69C5 69 2 62 7 57Z"
-                fill="url(#santa-fur)"
-                stroke="#dedede"
-                strokeWidth="1.5"
-                strokeLinejoin="round"
-              />
-              <path d="M9 59C34 57 70 47 107 46" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" opacity=".9" />
-              <circle cx="12" cy="68" r="10" fill="url(#santa-fur)" stroke="#dedede" strokeWidth="1.2" />
-            </svg>
-          )}
           <Image
-            src="/logo-radio-relato.png"
+            src={showChristmasDecoration ? "/logo-radio-relato-natal.svg" : "/logo-radio-relato.png"}
             alt="Rádio Relato"
             width={250}
             height={200}
