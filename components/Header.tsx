@@ -77,13 +77,25 @@ export default function Header() {
           onClick={() => setMobileMenuOpen(false)}
         >
           <Image
-            src={showChristmasDecoration ? "/logo-radio-relato-natal.svg" : "/logo-radio-relato.png"}
+            src="/logo-radio-relato.png"
             alt="Rádio Relato"
             width={250}
             height={200}
             priority
             className="h-auto w-[190px] transition-transform duration-300 group-hover:scale-[1.02] md:w-[220px]"
           />
+          {showChristmasDecoration && (
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 130 82"
+              className="pointer-events-none absolute -top-2 left-1/2 z-10 h-[58px] w-[92px] -translate-x-[20%] -rotate-[10deg] md:h-[66px] md:w-[104px]"
+            >
+              <path d="M10 61C15 42 26 18 49 8C67 0 87 8 100 24C108 34 108 43 112 49C88 48 63 54 43 68Z" fill="#d7192d" stroke="#991326" strokeWidth="2" strokeLinejoin="round" />
+              <path d="M35 55C43 37 57 24 76 20C67 29 62 39 61 50" fill="none" stroke="#ff7777" strokeWidth="3" strokeLinecap="round" opacity=".65" />
+              <path d="M7 57C32 55 70 43 108 43C115 43 118 49 112 54C82 55 43 68 13 69C5 69 2 62 7 57Z" fill="#fff" stroke="#dedede" strokeWidth="1.5" />
+              <circle cx="12" cy="68" r="10" fill="#fff" stroke="#dedede" strokeWidth="1.2" />
+            </svg>
+          )}
           <span className="mt-1 text-center text-[13px] font-semibold italic tracking-[0.18em] text-blue-200 md:text-xs">
             Paixão pelo desporto!
           </span>
