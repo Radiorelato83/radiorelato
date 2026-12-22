@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const menuItems = [
   { label: "Início", href: "/" },
@@ -18,9 +18,22 @@ const menuItems = [
   { label: "Anuncie Connosco", href: "/anuncie-conosco" },
 ];
 
+function isFestivePeriod() {
+  const now = new Date();
+  const month = now.getMonth();
+  const day = now.getDate();
+
+  return (month === 11 && day >= 22) || (month === 0 && day <= 6);
+}
+
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [shareMessage, setShareMessage] = useState("");
+  const [showChristmasDecoration, setShowChristmasDecoration] = useState(false);
+
+  useEffect(() => {
+    setShowChristmasDecoration(isFestivePeriod());
+  }, []);
 
   async function handleSharePage() {
     const pageUrl = window.location.href;
@@ -48,14 +61,29 @@ export default function Header() {
   }
 
   return (
-    <header className="relative z-[60] w-full bg-blue-950 text-white shadow-md">
+    <header className="relative z-[60] w-full overflow-hidden bg-blue-950 text-white shadow-md">
+      {showChristmasDecoration && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-1 overflow-hidden bg-gradient-to-r from-red-500 via-amber-300 to-green-500"
+        />
+      )}
+
       <div className="flex flex-col items-center justify-center px-4 py-4 md:py-5">
         <Link
           href="/"
-          className="group flex flex-col items-center"
+          className="group relative flex flex-col items-center"
           aria-label="Rádio Relato - Página inicial"
           onClick={() => setMobileMenuOpen(false)}
         >
+          {showChristmasDecoration && (
+            <span
+              aria-hidden="true"
+              className="absolute -right-1 top-0 z-10 -rotate-[18deg] text-[34px] leading-none drop-shadow-md md:-right-2 md:text-[39px]"
+            >
+              🎅
+            </span>
+          )}
           <Image
             src="/logo-radio-relato.png"
             alt="Rádio Relato"
@@ -68,6 +96,14 @@ export default function Header() {
             Paixão pelo desporto!
           </span>
         </Link>
+
+        {showChristmasDecoration && (
+          <div className="mt-2 flex items-center justify-center gap-2 text-center text-[11px] font-semibold tracking-wide text-amber-200 md:text-xs">
+            <span aria-hidden="true" className="animate-pulse text-white">✦</span>
+            <span>A Rádio Relato deseja-lhe Festas Felizes!</span>
+            <span aria-hidden="true" className="animate-pulse text-white">✦</span>
+          </div>
+        )}
 
         <div className="mt-3 flex flex-col items-center gap-1">
           <button
