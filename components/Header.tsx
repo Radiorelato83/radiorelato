@@ -77,12 +77,26 @@ export default function Header() {
           onClick={() => setMobileMenuOpen(false)}
         >
           {showChristmasDecoration && (
-            <span
+            <svg
               aria-hidden="true"
-              className="absolute left-1/2 top-[-27px] z-10 -translate-x-1/2 -rotate-[12deg] text-[34px] leading-none drop-shadow-md md:top-[-31px] md:text-[39px]"
+              viewBox="0 0 64 44"
+              className="pointer-events-none absolute left-1/2 top-[-13px] z-10 h-[34px] w-[48px] -translate-x-1/2 -rotate-[12deg] drop-shadow-md md:top-[-16px] md:h-[39px] md:w-[55px]"
             >
-              🎅
-            </span>
+              <path
+                d="M7 32C15 25 21 12 31 6C39 1 48 5 52 13C56 20 53 26 56 31L7 32Z"
+                fill="#D92332"
+                stroke="#A81422"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M5 31C18 27 39 26 58 30C61 31 61 36 57 37C40 34 21 35 7 37C2 37 1 33 5 31Z"
+                fill="#FFFFFF"
+                stroke="#E5E7EB"
+                strokeWidth="1"
+              />
+              <circle cx="51" cy="8" r="5.5" fill="#FFFFFF" stroke="#E5E7EB" strokeWidth="1" />
+            </svg>
           )}
           <Image
             src="/logo-radio-relato.png"
