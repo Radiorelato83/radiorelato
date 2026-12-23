@@ -50,7 +50,7 @@ export default function Header() {
   return (
     <header className="relative z-[60] w-full overflow-hidden bg-blue-950 text-white shadow-md">
       <div className="flex flex-col items-center justify-center bg-blue-950">
-        <div className="relative flex h-[132px] w-full items-center justify-center overflow-hidden bg-blue-950 md:h-[180px]">
+        <div className="relative flex h-[170px] w-full items-center justify-center overflow-hidden bg-blue-950 md:h-[230px]">
           <Image
             src="/noticias/image_6b77b949.jpg"
             alt="Rádio Relato — Feliz Natal e um Próspero Ano Novo"
