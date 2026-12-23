@@ -49,27 +49,20 @@ export default function Header() {
 
   return (
     <header className="relative z-[60] w-full overflow-hidden bg-blue-950 text-white shadow-md">
-      <div className="flex flex-col items-center justify-center px-3 py-3 md:px-4 md:py-4">
-        <Link
-          href="/"
-          className="group relative flex flex-col items-center"
-          aria-label="Rádio Relato - Página inicial"
-          onClick={() => setMobileMenuOpen(false)}
-        >
+      <div className="flex flex-col items-center justify-center bg-blue-950">
+        <div className="relative flex h-[132px] w-full items-center justify-center overflow-hidden bg-blue-950 md:h-[180px]">
           <Image
-            src="/logo-radio-relato.png"
-            alt="Rádio Relato"
-            width={250}
-            height={200}
+            src="/noticias/image_6b77b949.jpg"
+            alt="Rádio Relato — Feliz Natal e um Próspero Ano Novo"
+            width={1024}
+            height={1024}
             priority
-            className="h-auto w-[190px] transition-transform duration-300 group-hover:scale-[1.02] md:w-[220px]"
+            className="h-full w-auto max-w-full object-contain"
+            sizes="100vw"
           />
-          <span className="mt-1 text-center text-[13px] font-semibold italic tracking-[0.18em] text-blue-200 md:text-xs">
-            Paixão pelo desporto!
-          </span>
-        </Link>
+        </div>
 
-        <div className="mt-3 flex flex-col items-center gap-1">
+        <div className="flex flex-col items-center gap-1 px-3 pb-3">
           <button
             type="button"
             onClick={handleSharePage}
