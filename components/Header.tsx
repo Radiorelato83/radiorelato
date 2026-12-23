@@ -53,15 +53,15 @@ export default function Header() {
         <div className="relative flex h-[170px] w-full items-center justify-center overflow-hidden bg-blue-950 md:h-[230px]">
           <Image
             src="/noticias/image_6b77b949.jpg"
-            alt="Rádio Relato — Festas Felizes"
+            alt="Rádio Relato — Festas Felizes e um Próspero Ano Novo"
             width={1024}
             height={1024}
             priority
             className="h-full w-auto max-w-full object-contain"
             sizes="100vw"
           />
-          <div className="pointer-events-none absolute left-1/2 top-[43%] flex h-[18%] w-[88%] max-w-[220px] -translate-x-1/2 items-center justify-center border-y border-amber-300/80 bg-[#06265f]/95 px-1 text-center text-[clamp(10px,3.4vw,19px)] font-extrabold tracking-wide text-amber-200 shadow-md md:text-[19px]">
-            Festas Felizes
+          <div className="pointer-events-none absolute left-1/2 top-[43%] flex h-[18%] w-[94%] max-w-[460px] -translate-x-1/2 items-center justify-center border-y border-amber-300/80 bg-[#06265f]/95 px-1 text-center text-[clamp(7px,2.3vw,16px)] font-extrabold tracking-wide text-amber-200 shadow-md whitespace-nowrap">
+            Festas Felizes e um Próspero Ano Novo!
           </div>
         </div>
 
