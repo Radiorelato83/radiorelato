@@ -7,12 +7,16 @@ type ShareButtonsProps = {
   url: string;
   title: string;
   excerpt?: string | null;
+  articleId?: string;
+  categoryId?: string | null;
 };
 
 export default function ShareButtons({
   url,
   title,
   excerpt,
+  articleId,
+  categoryId,
 }: ShareButtonsProps) {
   const [copied, setCopied] = useState(false);
   const [publicationCopied, setPublicationCopied] = useState(false);
@@ -21,7 +25,14 @@ export default function ShareButtons({
     ? `${title}\n${excerpt}\n${url}`
     : `${title}\n${url}`;
 
-  function recordShare() { void trackAnalyticsEvent({ eventType: "share" }); }
+  function recordShare(sharePlatform: "facebook" | "whatsapp" | "copy_link" | "copy_publication" | "native") {
+    void trackAnalyticsEvent({
+      eventType: "share",
+      articleId,
+      categoryId,
+      sharePlatform,
+    });
+  }
 
   const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
@@ -29,6 +40,7 @@ export default function ShareButtons({
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(url);
+      recordShare("copy_link");
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2500);
     } catch {
@@ -39,6 +51,7 @@ export default function ShareButtons({
   async function copyPublication() {
     try {
       await navigator.clipboard.writeText(shareText);
+      recordShare("copy_publication");
       setPublicationCopied(true);
       window.setTimeout(() => setPublicationCopied(false), 2500);
     } catch {
@@ -58,7 +71,7 @@ export default function ShareButtons({
         text: excerpt || title,
         url,
       });
-      recordShare();
+      recordShare("native");
     } catch {
       // A partilha pode ser cancelada pelo utilizador.
     }
@@ -72,7 +85,7 @@ export default function ShareButtons({
 
       <div className="flex flex-wrap gap-3">
         <a
-          onClick={recordShare}
+          onClick={() => recordShare("facebook")}
           href={facebookUrl}
           target="_blank"
           rel="noopener noreferrer"
@@ -82,7 +95,7 @@ export default function ShareButtons({
         </a>
 
         <a
-          onClick={recordShare}
+          onClick={() => recordShare("whatsapp")}
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
