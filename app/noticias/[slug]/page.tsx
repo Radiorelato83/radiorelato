@@ -174,6 +174,8 @@ export default async function Page({
             url={articleUrl}
             title={article.title}
             excerpt={article.excerpt}
+            articleId={article.id}
+            categoryId={article.category?.id ?? null}
           />
         </article>
         <AdvertisementSlot advertisements={articleAdvertisements} />
