@@ -13,6 +13,11 @@ type EventRow = {
   device_type: string;
   session_id: string;
   page_path: string;
+  utm_source: string | null;
+  utm_medium: string | null;
+  utm_campaign: string | null;
+  landing_path: string | null;
+  share_platform: string | null;
   created_at: string;
 };
 
@@ -78,7 +83,7 @@ export default async function EstatisticasPage({
   while (true) {
     const { data, error } = await supabase
       .from("analytics_events")
-      .select("event_type,article_id,category_id,advertisement_id,traffic_source,device_type,session_id,page_path,created_at")
+      .select("event_type,article_id,category_id,advertisement_id,traffic_source,device_type,session_id,page_path,utm_source,utm_medium,utm_campaign,landing_path,share_platform,created_at")
       .gte("created_at", startAt)
       .lte("created_at", endAt)
       .order("created_at", { ascending: true })
@@ -96,7 +101,12 @@ export default async function EstatisticasPage({
 
   const pageViews = events.filter((e) => e.event_type === "page_view").length;
   const articleViews = events.filter((e) => e.event_type === "article_view");
-  const shares = events.filter((e) => e.event_type === "share").length;
+  const shareEvents = events.filter((e) => e.event_type === "share");
+  const shares = shareEvents.length;
+  const sharePlatforms = countBy(shareEvents, "share_platform");
+  const pageViewEvents = events.filter((e) => e.event_type === "page_view");
+  const landingPages = countBy(pageViewEvents, "landing_path").slice(0, 10);
+  const campaignSources = countBy(pageViewEvents.filter((e) => e.utm_campaign), "utm_campaign").slice(0, 10);
   const searches = events.filter((e) => e.event_type === "search").length;
   const sessions = new Set(events.map((e) => e.session_id)).size;
   const impressions = events.filter((e) => e.event_type === "ad_impression").length;
@@ -227,11 +237,26 @@ export default async function EstatisticasPage({
           </div>
           <div className="rounded-xl bg-white p-5 shadow-sm">
             <h2 className="text-lg font-bold text-slate-900">Origem do tráfego</h2>
-            <ul className="mt-4 space-y-3">{countBy(events,"traffic_source").map(([key,count])=><li key={key} className="flex justify-between text-sm"><span>{sourceLabels[key] ?? key}</span><strong>{count}</strong></li>)}</ul>
+            <ul className="mt-4 space-y-3">{countBy(pageViewEvents,"traffic_source").map(([key,count])=><li key={key} className="flex justify-between text-sm"><span>{sourceLabels[key] ?? key}</span><strong>{count}</strong></li>)}</ul>
           </div>
           <div className="rounded-xl bg-white p-5 shadow-sm">
             <h2 className="text-lg font-bold text-slate-900">Dispositivos</h2>
-            <ul className="mt-4 space-y-3">{countBy(events,"device_type").map(([key,count])=><li key={key} className="flex justify-between text-sm"><span>{deviceLabels[key] ?? key}</span><strong>{count}</strong></li>)}</ul>
+            <ul className="mt-4 space-y-3">{countBy(pageViewEvents,"device_type").map(([key,count])=><li key={key} className="flex justify-between text-sm"><span>{deviceLabels[key] ?? key}</span><strong>{count}</strong></li>)}</ul>
+          </div>
+          <div className="rounded-xl bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-bold text-slate-900">Páginas de entrada</h2>
+            <p className="mt-1 text-xs text-slate-500">Primeira página visitada em cada sessão registada.</p>
+            <ol className="mt-4 space-y-3">{landingPages.map(([path,count],i)=><li key={path} className="flex justify-between gap-3 border-b border-slate-100 pb-2 text-sm"><span className="break-all">{i+1}. {path}</span><strong>{count}</strong></li>)}{!landingPages.length&&<p className="text-sm text-slate-500">Sem páginas de entrada registadas neste período.</p>}</ol>
+          </div>
+          <div className="rounded-xl bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-bold text-slate-900">Campanhas de divulgação</h2>
+            <p className="mt-1 text-xs text-slate-500">Campanhas identificadas através de ligações com parâmetros UTM.</p>
+            <ul className="mt-4 space-y-3">{campaignSources.map(([name,count])=><li key={name} className="flex justify-between gap-3 text-sm"><span>{name}</span><strong>{count}</strong></li>)}{!campaignSources.length&&<p className="text-sm text-slate-500">Ainda não existem campanhas UTM identificadas.</p>}</ul>
+          </div>
+          <div className="rounded-xl bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-bold text-slate-900">Acções de partilha por canal</h2>
+            <p className="mt-1 text-xs text-slate-500">Cliques e acções iniciadas nos botões de partilha; não representam confirmação de publicação nas redes.</p>
+            <ul className="mt-4 space-y-3">{sharePlatforms.map(([key,count])=><li key={key} className="flex justify-between text-sm"><span>{{facebook:"Facebook",whatsapp:"WhatsApp",copy_link:"Cópia do link",copy_publication:"Cópia da publicação",native:"Partilha do dispositivo"}[key] ?? key}</span><strong>{count}</strong></li>)}{!sharePlatforms.length&&<p className="text-sm text-slate-500">Sem acções de partilha registadas neste período.</p>}</ul>
           </div>
         </section>
 
