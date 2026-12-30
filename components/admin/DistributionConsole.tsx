@@ -131,8 +131,33 @@ export default function DistributionConsole({
     return `https://wa.me/?text=${encodeURIComponent(message)}`;
   }
 
+  const platforms = [
+    { key: "facebook", name: "Facebook", state: "Integração pendente", detail: "A publicação automática depende da ligação autorizada à página da Rádio Relato." },
+    { key: "instagram", name: "Instagram", state: "Integração pendente", detail: "A publicação automática depende da autorização Meta e de conteúdos compatíveis." },
+    { key: "youtube", name: "YouTube", state: "Integração pendente", detail: "A publicação requer ligação à conta e envio de vídeo editorial." },
+    { key: "tiktok", name: "TikTok", state: "Por configurar", detail: "A disponibilidade depende do registo e da autorização da aplicação." },
+    { key: "whatsapp", name: "WhatsApp", state: "Preparação assistida", detail: "A mensagem pode ser preparada; o envio para grupos continua a exigir confirmação manual." },
+  ] as const;
+
   return (
     <div className="space-y-7">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="mb-4">
+          <h2 className="text-xl font-bold text-slate-950">Canais de distribuição</h2>
+          <p className="mt-1 text-sm text-slate-600">Visão geral dos canais previstos. Os estados indicam a situação real da integração; ainda não representam contas ligadas nem publicações automáticas activas.</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {platforms.map((platform) => (
+            <article key={platform.key} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-bold text-slate-900">{platform.name}</h3>
+                <span className="rounded-full bg-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700">{platform.state}</span>
+              </div>
+              <p className="mt-2 text-sm leading-5 text-slate-600">{platform.detail}</p>
+            </article>
+          ))}
+        </div>
+      </section>
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="text-xl font-bold text-slate-950">Estado da distribuição</h2>
         <p className="mt-1 text-sm text-slate-600">
