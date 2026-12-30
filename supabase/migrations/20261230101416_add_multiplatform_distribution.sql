@@ -94,7 +94,8 @@ begin
     (new.id, 'instagram',
       case when nullif(trim(coalesce(new.image_url, '')), '') is null then 'skipped' else 'awaiting_connection' end,
       v_payload, v_target_path),
-    (new.id, 'whatsapp', 'manual_required', v_payload, v_target_path)
+    (new.id, 'whatsapp', 'manual_required', v_payload, v_target_path),
+    (new.id, 'youtube', 'skipped', v_payload || jsonb_build_object('reason', 'video_required'), v_target_path)
   on conflict (article_id, platform, content_version) do nothing;
 
   return new;
